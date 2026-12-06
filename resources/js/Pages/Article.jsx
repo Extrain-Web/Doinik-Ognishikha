@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import MainLayout from '../Layouts/MainLayout';
+import Ad from '../Components/Ad';
+import { SectionTitle, StackCard, TimeMeta } from '../Components/News';
+import { LatestTabs } from '../Components/Home/TopSections';
+import { SocialIcons } from '../Components/Icons';
+
+const FONT_SIZES = ['text-[17px]', 'text-[19px]', 'text-[21px]', 'text-[23px]'];
+
+function ShareBar({ article, className = '' }) {
+    const [copied, setCopied] = useState(false);
+    const url = encodeURIComponent(article.url);
+    const text = encodeURIComponent(article.title);
+    const links = [
+        ['facebook', `https://www.facebook.com/sharer/sharer.php?u=${url}`],
+        ['x', `https://twitter.com/intent/tweet?url=${url}&text=${text}`],
+        ['linkedin', `https://www.linkedin.com/sharing/share-offsite/?url=${url}`],
+        ['whatsapp', `https://wa.me/?text=${text}%20${url}`],
+        ['messenger', `https://www.facebook.com/dialog/send?link=${url}`],
+    ];
+    const btn = 'flex h-8 w-8 items-center justify-center rounded-sm border border-line bg-white text-ink transition hover:border-brand hover:bg-brand hover:text-white';
+
+    const copy = () => {
+        navigator.clipboard?.writeText(article.url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+    };
+
+    return (
+        <div className={`flex items-center gap-1.5 ${className}`}>
+            {links.map(([key, href]) => {
+                const Icon = SocialIcons[key];
+                return (
+                    <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={key} className={btn}>
+                        <Icon width={14} height={14} />
+                    </a>
+                );
+            })}
+            <button onClick={copy} aria-label="লিংক কপি" className={btn} title={copied ? 'কপি হয়েছে' : 'লিংক কপি'}>
+                {copied ? '✓' : (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+                )}
+            </button>
+            <button onClick={() => window.print()} aria-label="প্রিন্ট" className={btn}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>
+            </button>
+        </div>
+    );
+}
+
+function InlineReadMore({ item }) {
+    return (
+        <Link href={item.url} className="my-6 flex items-center gap-4 border-l-4 border-brand bg-card p-3 hover:text-brand">
+            <div className="flex-1">
+                <p className="text-sm text-brand">আরও পড়ুন</p>
+                <p className="mt-1 font-heading text-lg leading-snug">{item.title}</p>
+            </div>
+            <img src={item.image} alt="" className="hidden h-20 w-32 shrink-0 object-cover sm:block" />
+        </Link>
+    );
+}
+
+export default function Article({ article, related, readMore, latest, popular }) {
+    const { site } = usePage().props;
+    const [size, setSize] = useState(1);
+
+    return (
+        <MainLayout>
+            <Head title={`${article.title} | ${site.name}`} />
+
+            <div className="container-news grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+                <article>
+                    {/* Category + tags */}
+                    <div className="flex flex-wrap gap-2 text-sm">
+                        <Link href={article.category_url} className="rounded-sm bg-brand px-3 py-1 text-white hover:bg-brand-dark">{article.category}</Link>
+                        {article.tags.slice(1).map((tag) => (
+                            <a key={tag} href="#" className="rounded-sm border border-line px-3 py-1 hover:border-brand hover:text-brand"># {tag}</a>
+                        ))}
+                    </div>
+
+                    <h1 className="mt-4 text-[24px] leading-snug font-bold sm:text-[28px] md:text-[36px]">{article.title}</h1>
+
+                    {/* Author, time, share */}
+                    <div className="mt-5 flex flex-col gap-3 border-y border-line py-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand font-heading text-lg text-white">
+                                {site.name.charAt(0)}
+                            </span>
+                            <div>
+                                <p className="font-semibold">{article.author}</p>
+                                <TimeMeta value={`প্রকাশ: ${article.time}`} />
+                            </div>
+                        </div>
+                        <ShareBar article={article} />
+                    </div>
+
+                    <figure className="mt-5">
+                        <img src={article.image} alt={article.title} className="aspect-[16/9] w-full object-cover" />
+                        <figcaption className="bg-card px-3 py-2 text-sm text-muted">{article.caption}</figcaption>
+                    </figure>
+
+                    <div className="mt-6 grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
+                        {/* Read more column */}
+                        <aside className="order-2 md:order-1">
+                            <div className="md:sticky md:top-16">
+                                <h3 className="border-b-2 border-brand pb-1.5 text-lg font-semibold">আরও পড়ুন</h3>
+                                <ul className="divide-y divide-line">
+                                    {readMore.map((item) => (
+                                        <li key={item.id} className="py-2.5">
+                                            <Link href={item.url} className="news-link text-[15px] leading-snug">{item.title}</Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <div className="mt-5 hidden md:block"><Ad slot="article_left" /></div>
+                            </div>
+                        </aside>
+
+                        {/* Story body */}
+                        <div className="order-1 md:order-2">
+                            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+                                <div className="flex flex-wrap gap-2 text-sm">
+                                    <a href="#" className="rounded-sm bg-brand px-3 py-1 text-white">ফলো করুন</a>
+                                    <a href="#" className="rounded-sm border border-line px-3 py-1 hover:text-brand">গুগল নিউজ</a>
+                                    <a href="#" className="rounded-sm border border-line px-3 py-1 hover:text-brand">হোয়াটসঅ্যাপ</a>
+                                </div>
+                                <div className="flex items-center gap-1 text-sm">
+                                    <span className="mr-1 text-muted">লেখার আকার</span>
+                                    <button onClick={() => setSize((s) => Math.max(0, s - 1))} className="h-7 w-8 border border-line hover:border-brand hover:text-brand">অ-</button>
+                                    <button onClick={() => setSize((s) => Math.min(FONT_SIZES.length - 1, s + 1))} className="h-7 w-8 border border-line hover:border-brand hover:text-brand">অ+</button>
+                                </div>
+                            </div>
+
+                            <div className={`space-y-5 leading-[1.9] ${FONT_SIZES[size]}`}>
+                                {article.body.map((para, i) => (
+                                    <div key={i}>
+                                        <p>{para}</p>
+                                        {i === 1 && readMore[0] && <InlineReadMore item={readMore[0]} />}
+                                        {i === 3 && <Ad slot="article_inline" className="my-6" />}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+                                <span className="text-muted">বিষয়:</span>
+                                {article.tags.map((tag) => (
+                                    <a key={tag} href="#" className="rounded-sm bg-card px-3 py-1 hover:bg-brand hover:text-white">{tag}</a>
+                                ))}
+                            </div>
+                            <div className="mt-4 flex items-center gap-3">
+                                <span className="text-sm text-muted">শেয়ার করুন:</span>
+                                <ShareBar article={article} />
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                {/* Right sidebar */}
+                <aside className="space-y-6">
+                    <Ad slot="article_sidebar_top" />
+                    <div className="space-y-6 lg:sticky lg:top-16">
+                        <LatestTabs latest={latest} popular={popular} height="h-[380px]" />
+                        <Ad slot="article_sidebar_bottom" />
+                    </div>
+                </aside>
+            </div>
+
+            {/* Related news */}
+            <section className="container-news mt-12">
+                <SectionTitle title={`${article.category} নিয়ে আরও খবর`} url={article.category_url} />
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                    {related.map((item) => (
+                        <StackCard key={item.id} item={item} titleClass="text-[15px] sm:text-[17px]" />
+                    ))}
+                </div>
+            </section>
+        </MainLayout>
+    );
+}

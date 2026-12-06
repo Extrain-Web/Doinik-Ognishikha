@@ -1,0 +1,60 @@
+# cPanel-এ আপলোড করার নিয়ম
+
+সার্ভারে Node.js লাগবে না। React/Tailwind আগে থেকে লোকাল কম্পিউটারে build করা থাকে (`public/build`)।
+
+## ১. লোকালে build করো
+
+```
+npm run build
+composer install --no-dev --optimize-autoloader
+```
+
+## ২. আপলোড
+
+পুরো প্রজেক্ট ফোল্ডার zip করো (`node_modules` বাদ দিয়ে), cPanel File Manager-এ আপলোড করে extract করো।
+
+- **ভালো উপায়:** ডোমেইনের Document Root `.../Newspaper/public` এ সেট করো।
+- **Document Root বদলানো না গেলে:** প্রজেক্ট `public_html`-এ রাখো। রুটের `.htaccess` নিজেই সব রিকোয়েস্ট `public` ফোল্ডারে পাঠিয়ে দেবে।
+
+## ৩. .env সেটআপ
+
+`.env.example` কপি করে `.env` বানাও, তারপর:
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.com
+SITE_NAME="পত্রিকার নাম"
+DB_CONNECTION=mysql
+DB_DATABASE=...
+DB_USERNAME=...
+DB_PASSWORD=...
+```
+
+## ৪. cPanel Terminal থেকে (থাকলে)
+
+```
+php artisan key:generate
+php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+`storage` আর `bootstrap/cache` ফোল্ডারে write permission (755/775) থাকতে হবে।
+
+## নতুন ক্লায়েন্টের জন্য ব্র্যান্ডিং
+
+- ডিফল্ট মান: `config/site.php` (নাম, লোগো, রং, ফন্ট, যোগাযোগ, সোশ্যাল লিংক, মেনু)
+- ডাইনামিক মান: `settings` টেবিল (পরে অ্যাডমিন প্যানেল থেকে)। key হবে dot আকারে, যেমন `contact.phone`। খালি মান দিলে ডিফল্ট দেখাবে।
+- `config/site.php` বদলানোর পর: `php artisan cache:clear`
+
+## বিজ্ঞাপন
+
+- সব বিজ্ঞাপনের জায়গা `config/site.php`-এর `ads` অংশে। প্রতিটা জায়গায় দেওয়া যায়:
+  - `image` + `url`: ছবির ব্যানার, ক্লিক করলে `url`-এ যাবে
+  - `code`: Google AdSense বা যেকোনো বিজ্ঞাপনের কোড
+  - `active` => false: বিজ্ঞাপন না মুছে বন্ধ রাখা
+  - `empty`: বিজ্ঞাপন না থাকলে কী হবে। `hide` = জায়গাটা সরে যায়, `house` = "এখানে আপনার বিজ্ঞাপন দিন" বক্স দেখায়
+- ডাটাবেস থেকেও বদলানো যায়: `settings` টেবিলে key যেমন `ads.home_top.image`
+- `.env`-এ `ADS_DEMO=true` দিলে কয়েকটা জায়গায় নমুনা ব্যানার দেখায়। আসল সাইটে `false` রাখো।

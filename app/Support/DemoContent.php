@@ -1,0 +1,409 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Placeholder news for designing the frontend. All headlines are fictional.
+ * Replaced by real database queries once the backend is built.
+ */
+class DemoContent
+{
+    private const HEADLINES = [
+        'national' => [
+            'রাজধানীতে নতুন তিনটি ফ্লাইওভার চালুর প্রস্তুতি, যানজট কমার আশা',
+            'শীত মৌসুমে বিদ্যুৎ সাশ্রয়ে নতুন নির্দেশনা দিল মন্ত্রণালয়',
+            'উপকূলীয় এলাকায় ঘূর্ণিঝড় আশ্রয়কেন্দ্র বাড়ানোর উদ্যোগ',
+            'দেশে প্রথমবারের মতো ডিজিটাল ভূমি রেজিস্ট্রেশন শুরু',
+            'সড়ক দুর্ঘটনা কমাতে মহাসড়কে বসছে স্বয়ংক্রিয় ক্যামেরা',
+            'জাতীয় পরিচয়পত্র সংশোধনে অনলাইনে আবেদনের সুযোগ বাড়ল',
+            'নদী ভাঙন রোধে ১২ জেলায় স্থায়ী বাঁধ নির্মাণের পরিকল্পনা',
+            'নিরাপদ খাদ্য নিশ্চিতে বাজারে ভ্রাম্যমাণ আদালতের অভিযান',
+        ],
+        'politics' => [
+            'নির্বাচনি রোডম্যাপ নিয়ে সব দলের সঙ্গে সংলাপে বসছে কমিশন',
+            'সংস্কার প্রস্তাব নিয়ে দলগুলোর মতামত চাইল ঐকমত্য কমিশন',
+            'তৃণমূল পর্যায়ে সংগঠন গোছাতে মাঠে নামছেন নেতারা',
+            'সংসদ অধিবেশন শুরু আগামী মাসে, আলোচনায় বাজেট সংশোধন',
+            'জোটের আসন বণ্টন নিয়ে আলোচনা চূড়ান্ত পর্যায়ে',
+            'রাজনৈতিক সমঝোতায় নাগরিক সমাজের নতুন উদ্যোগ',
+        ],
+        'economy' => [
+            'দেশের বৈদেশিক মুদ্রার রিজার্ভ বেড়েছে',
+            'রপ্তানি আয়ে নতুন রেকর্ড, শীর্ষে তৈরি পোশাক খাত',
+            'স্বর্ণের দাম ভরিতে কমল দুই হাজার টাকা',
+            'শেয়ারবাজারে টানা তৃতীয় দিন সূচকের উত্থান',
+            'ক্ষুদ্র উদ্যোক্তাদের জন্য সহজ শর্তে ঋণ দেবে ব্যাংকগুলো',
+            'আমদানি ব্যয় কমায় চলতি হিসাবে উদ্বৃত্ত',
+            'মূল্যস্ফীতি নিয়ন্ত্রণে নীতি সুদহার অপরিবর্তিত',
+        ],
+        'international' => [
+            'জলবায়ু সম্মেলনে উন্নত দেশগুলোর কাছে নতুন তহবিলের দাবি',
+            'বিশ্ববাজারে তেলের দাম ফের কমেছে',
+            'মহাকাশে নতুন স্যাটেলাইট পাঠাল একাধিক দেশ',
+            'ইউরোপে তীব্র শীত, বিভিন্ন দেশে জরুরি সতর্কতা',
+            'আঞ্চলিক বাণিজ্য চুক্তি সইয়ের পথে এশিয়ার পাঁচ দেশ',
+            'জাতিসংঘের মানবিক সহায়তা কার্যক্রমে নতুন অর্থায়ন',
+            'বিশ্বের বৃহত্তম সৌর বিদ্যুৎকেন্দ্র চালু হলো মরুভূমিতে',
+        ],
+        'country' => [
+            'শনিবার টানা ৯ ঘণ্টা বিদ্যুৎ থাকবে না যেসব এলাকায়',
+            'কুয়াশার কারণে ফেরি চলাচল সাময়িক বন্ধ',
+            'উত্তরাঞ্চলে জেঁকে বসেছে শীত, বিপাকে খেটে খাওয়া মানুষ',
+            'সিলেটে পর্যটকের ভিড়, হোটেলে কক্ষ খালি নেই',
+            'আমন ধানের বাম্পার ফলন, খুশি কৃষক',
+            'পাহাড়ি ঢলে ক্ষতিগ্রস্তদের মধ্যে ত্রাণ বিতরণ',
+            'জেলা শহরে নতুন আধুনিক হাসপাতাল চালু',
+        ],
+        'sports' => [
+            'সিরিজ জয়ের পথে বাংলাদেশ, ব্যাটিং দৃঢ়তায় বড় সংগ্রহ',
+            'ঘরোয়া ফুটবল লিগে শীর্ষস্থান ধরে রাখল রাজধানীর ক্লাব',
+            'অভিষেকেই সেঞ্চুরি, নতুন তারকার জন্ম',
+            'নারী ক্রিকেট দলের নতুন অধিনায়ক ঘোষণা',
+            'এশিয়ান গেমসের প্রস্তুতিতে বিদেশে অনুশীলন ক্যাম্প',
+            'ফুটবল বিশ্বকাপ বাছাইয়ে আজ গুরুত্বপূর্ণ ম্যাচ',
+            'টেনিসে নতুন র‍্যাংকিংয়ে বড় লাফ',
+        ],
+        'entertainment' => [
+            'নতুন সিনেমার শুটিং শুরু, মুক্তি পাবে ঈদে',
+            'আন্তর্জাতিক চলচ্চিত্র উৎসবে পুরস্কার পেল দেশের ছবি',
+            'ওয়েব সিরিজের দ্বিতীয় সিজনের ঘোষণা',
+            'কনসার্টে মাতলেন হাজারো দর্শক',
+            'নাটকে ফিরছেন জনপ্রিয় অভিনেত্রী',
+            'নতুন গানের মিউজিক ভিডিও প্রকাশ',
+            'চলচ্চিত্র পুরস্কারের মনোনয়ন তালিকা প্রকাশ',
+        ],
+        'religion' => [
+            'আজকের নামাজের সময়সূচি',
+            'শীতকালে ইবাদতের বিশেষ সুযোগ',
+            'মসজিদে শিশুদের জন্য কোরআন শিক্ষার আসর',
+            'সদকা ও দানের ফজিলত',
+            'পরিবারে সুসম্পর্ক বজায় রাখার শিক্ষা',
+        ],
+        'jobs' => [
+            'বেসরকারি ব্যাংকে একাধিক পদে নিয়োগ, আবেদন অনলাইনে',
+            'সরকারি অধিদপ্তরে ২০০ জনের নিয়োগ বিজ্ঞপ্তি',
+            'আর্থিক প্রতিষ্ঠানে অভিজ্ঞতা ছাড়াই চাকরির সুযোগ',
+            'টেলিকম প্রতিষ্ঠানে নির্বাহী পদে নিয়োগ',
+        ],
+        'education' => [
+            'এসএসসি পরীক্ষার সময়সূচি প্রকাশ',
+            'বিশ্ববিদ্যালয় ভর্তি পরীক্ষার আবেদন শুরু',
+            'শিক্ষকদের জন্য নতুন প্রশিক্ষণ কর্মসূচি',
+            'বৃত্তি পরীক্ষার ফল প্রকাশ আগামী সপ্তাহে',
+        ],
+        'health' => [
+            'শীতে শিশুদের নিউমোনিয়া থেকে সুরক্ষার উপায়',
+            'ডেঙ্গু প্রতিরোধে যা জানা জরুরি',
+            'নিয়মিত হাঁটার সাতটি উপকারিতা',
+            'রক্তচাপ নিয়ন্ত্রণে খাদ্যাভ্যাসে পরিবর্তন',
+        ],
+        'tech' => [
+            'কৃত্রিম বুদ্ধিমত্তায় বদলে যাচ্ছে কাজের ধরন',
+            'দেশে ফাইভজি সেবার পরিধি বাড়ছে',
+            'স্মার্টফোনের ব্যাটারি ভালো রাখার কৌশল',
+            'নতুন অ্যাপে মিলবে সরকারি সেবা',
+        ],
+        'probash' => [
+            'প্রবাসী আয়ে নতুন রেকর্ড',
+            'মধ্যপ্রাচ্যে কর্মী পাঠানো বাড়ছে',
+            'প্রবাসীদের জন্য বিশেষ সঞ্চয়পত্র চালু',
+            'বিদেশে দক্ষ কর্মীর চাহিদা বাড়ছে',
+        ],
+    ];
+
+    private const EXCERPTS = [
+        'সংশ্লিষ্ট কর্মকর্তারা জানিয়েছেন, বিষয়টি নিয়ে সব পর্যায়ে প্রয়োজনীয় পদক্ষেপ নেওয়া হচ্ছে এবং শিগগিরই এর সুফল পাওয়া যাবে বলে আশা করা হচ্ছে।',
+        'বিশেষজ্ঞরা বলছেন, সঠিক পরিকল্পনা ও সময়মতো বাস্তবায়ন হলে এ উদ্যোগ সাধারণ মানুষের জীবনে ইতিবাচক প্রভাব ফেলবে।',
+        'বৃহস্পতিবার এক সংবাদ সম্মেলনে এসব তথ্য জানানো হয়। সেখানে উপস্থিত ছিলেন সংশ্লিষ্ট বিভাগের ঊর্ধ্বতন কর্মকর্তারা।',
+        'স্থানীয় বাসিন্দারা জানান, দীর্ঘদিন ধরে তারা এ দাবি জানিয়ে আসছিলেন। অবশেষে উদ্যোগ নেওয়ায় তারা সন্তোষ প্রকাশ করেছেন।',
+    ];
+
+    private const KICKERS = ['বিশ্লেষণ', 'বিশেষ প্রতিবেদন', 'সাক্ষাৎকার', 'মতামত'];
+
+    /** Category pages: slug => label, which demo headlines to use, parent slug. */
+    public const CATEGORIES = [
+        'latest' => ['label' => 'সর্বশেষ', 'source' => null],
+        'national' => ['label' => 'জাতীয়', 'source' => 'national'],
+        'politics' => ['label' => 'রাজনীতি', 'source' => 'politics'],
+        'economy' => ['label' => 'অর্থনীতি', 'source' => 'economy'],
+        'international' => ['label' => 'আন্তর্জাতিক', 'source' => 'international'],
+        'country' => ['label' => 'সারাদেশ', 'source' => 'country'],
+        'dhaka' => ['label' => 'ঢাকা', 'source' => 'country', 'parent' => 'country'],
+        'chattogram' => ['label' => 'চট্টগ্রাম', 'source' => 'country', 'parent' => 'country'],
+        'rajshahi' => ['label' => 'রাজশাহী', 'source' => 'country', 'parent' => 'country'],
+        'khulna' => ['label' => 'খুলনা', 'source' => 'country', 'parent' => 'country'],
+        'barishal' => ['label' => 'বরিশাল', 'source' => 'country', 'parent' => 'country'],
+        'sylhet' => ['label' => 'সিলেট', 'source' => 'country', 'parent' => 'country'],
+        'rangpur' => ['label' => 'রংপুর', 'source' => 'country', 'parent' => 'country'],
+        'mymensingh' => ['label' => 'ময়মনসিংহ', 'source' => 'country', 'parent' => 'country'],
+        'sports' => ['label' => 'খেলা', 'source' => 'sports'],
+        'entertainment' => ['label' => 'বিনোদন', 'source' => 'entertainment'],
+        'jobs' => ['label' => 'চাকরি', 'source' => 'jobs'],
+        'religion' => ['label' => 'ইসলাম ও জীবন', 'source' => 'religion'],
+        'education' => ['label' => 'শিক্ষাঙ্গন', 'source' => 'education'],
+        'health' => ['label' => 'স্বাস্থ্য', 'source' => 'health'],
+        'tech' => ['label' => 'বিজ্ঞান ও প্রযুক্তি', 'source' => 'tech'],
+        'probash' => ['label' => 'প্রবাস', 'source' => 'probash'],
+        'video' => ['label' => 'ভিডিও', 'source' => 'national'],
+        'photo' => ['label' => 'ছবি', 'source' => 'country'],
+        'opinion' => ['label' => 'মতামত', 'source' => 'politics'],
+    ];
+
+    private const BODY = [
+        'বিষয়টি নিয়ে দীর্ঘদিন ধরেই আলোচনা চলছিল। সংশ্লিষ্ট মহল বলছে, এবার বাস্তব পদক্ষেপ নেওয়ায় সাধারণ মানুষ এর সুফল পাবেন। প্রাথমিকভাবে কয়েকটি এলাকায় কার্যক্রম শুরু হবে, পরে ধাপে ধাপে তা সারা দেশে ছড়িয়ে দেওয়া হবে।',
+        'বৃহস্পতিবার এক সংবাদ সম্মেলনে দায়িত্বপ্রাপ্ত কর্মকর্তারা জানান, পরিকল্পনা অনুযায়ী কাজ এগোচ্ছে। নির্ধারিত সময়ের মধ্যেই প্রথম ধাপের কাজ শেষ করার লক্ষ্য নিয়ে তারা মাঠে কাজ করছেন।',
+        'স্থানীয় বাসিন্দাদের অনেকে এ উদ্যোগকে স্বাগত জানিয়েছেন। তাদের মতে, আগে এ ধরনের সমস্যায় দীর্ঘ সময় ভোগান্তি পোহাতে হতো। নতুন ব্যবস্থায় সময় ও খরচ দুটোই কমবে বলে আশা করছেন তারা।',
+        'তবে বিশেষজ্ঞদের কেউ কেউ বলছেন, শুধু উদ্যোগ নিলেই হবে না, নিয়মিত তদারকিও জরুরি। সঠিক নজরদারি না থাকলে ভালো পরিকল্পনাও কাঙ্ক্ষিত ফল দেয় না। এজন্য স্বচ্ছতা ও জবাবদিহি নিশ্চিত করার তাগিদ দিয়েছেন তারা।',
+        'এ বিষয়ে জানতে চাইলে সংশ্লিষ্ট বিভাগের একজন ঊর্ধ্বতন কর্মকর্তা বলেন, আমরা সবার মতামত নিয়েই কাজ করছি। কোথাও কোনো সমস্যা দেখা দিলে দ্রুত সমাধানের ব্যবস্থা রাখা হয়েছে।',
+        'উল্লেখ্য, গত বছরও একই ধরনের একটি উদ্যোগ নেওয়া হয়েছিল। সেখান থেকে পাওয়া অভিজ্ঞতা কাজে লাগিয়ে এবারের পরিকল্পনা সাজানো হয়েছে বলে জানিয়েছে কর্তৃপক্ষ।',
+    ];
+
+    public static function home(): array
+    {
+        return (new self)->build();
+    }
+
+    /**
+     * Demo ids encode the headline: (category number + 1) * 1000 + index,
+     * so the same story has the same id on every page.
+     */
+    public static function article(int $id): ?array
+    {
+        $keys = array_keys(self::HEADLINES);
+        $category = $keys[intdiv($id, 1000) - 1] ?? null;
+        if (! $category || $id % 1000 > 200) {
+            return null;
+        }
+
+        $demo = new self;
+        $index = $id % 1000;
+        $article = $demo->item($category, $index);
+
+        return [
+            'article' => [
+                ...$article,
+                'author' => 'নিজস্ব প্রতিবেদক',
+                'caption' => 'ছবি: সংগৃহীত',
+                'tags' => [$article['category'], 'বাংলাদেশ', 'সর্বশেষ'],
+                'body' => self::BODY,
+            ],
+            'related' => $demo->many($category, 4, $index + 1),
+            'readMore' => $demo->mix(5, $index + 2),
+            'latest' => $demo->mix(10),
+            'popular' => $demo->mix(10, 3),
+        ];
+    }
+
+    /** Latest / most-read lists for page sidebars. */
+    public static function sidebar(): array
+    {
+        $demo = new self;
+
+        return ['latest' => $demo->mix(10), 'popular' => $demo->mix(10, 3)];
+    }
+
+    /** Every demo headline once (admin news list). */
+    public static function all(): array
+    {
+        return self::search('');
+    }
+
+    /** Category slug => label for the main categories (no divisions). */
+    public static function mainCategories(): array
+    {
+        return collect(self::CATEGORIES)
+            ->reject(fn ($c, $slug) => isset($c['parent']) || $slug === 'jobs')
+            ->map(fn ($c) => $c['label'])
+            ->all();
+    }
+
+    /** Every demo headline once, whose title or category contains the query. */
+    public static function search(string $q): array
+    {
+        $demo = new self;
+
+        return collect(self::HEADLINES)
+            ->flatMap(fn ($headlines, $category) => collect($headlines)->keys()->map(fn ($i) => $demo->item($category, $i)))
+            ->filter(fn ($item) => mb_stripos($item['title'], $q) !== false || mb_stripos($item['category'], $q) !== false)
+            ->values()
+            ->all();
+    }
+
+    /** News published on one day (demo: a different mix per date). */
+    public static function archive(\Carbon\CarbonInterface $date): array
+    {
+        $demo = new self;
+
+        return collect($demo->mix(14, $date->dayOfYear % 7))
+            ->map(function ($item, $i) use ($date) {
+                $published = $date->copy()->setTime(22, 0)->subMinutes($i * 53);
+
+                return [...$item, 'time' => Bangla::dateTime($published), 'date' => Bangla::date($published)];
+            })
+            ->all();
+    }
+
+    /** Demo story text for e-paper pages. */
+    public static function body(): array
+    {
+        return self::BODY;
+    }
+
+    /**
+     * E-paper edition of one day. Each page has news regions (x, y, w, h on a
+     * 1200 × 1800 page) linked to site articles. A real edition sets `image`
+     * to the scanned page and stores the regions the same way.
+     */
+    public static function epaper(\Carbon\CarbonInterface $date): array
+    {
+        $pages = [
+            ['প্রথম পাতা', ['national', 'politics', 'country', 'economy', 'international', 'sports']],
+            ['রাজনীতি', ['politics', 'politics', 'national', 'politics', 'national', 'country']],
+            ['অর্থনীতি', ['economy', 'economy', 'economy', 'national', 'economy', 'probash']],
+            ['বিশ্ব', ['international', 'international', 'international', 'international', 'tech', 'international']],
+            ['সারাদেশ', ['country', 'country', 'country', 'country', 'country', 'health']],
+            ['বিনোদন', ['entertainment', 'entertainment', 'entertainment', 'entertainment', 'entertainment', 'education']],
+            ['খেলা', ['sports', 'sports', 'sports', 'sports', 'sports', 'sports']],
+            ['শেষের পাতা', ['national', 'country', 'health', 'education', 'tech', 'religion']],
+        ];
+
+        $demo = new self;
+        $shift = $date->dayOfYear;
+
+        return collect($pages)->map(function ($p, $i) use ($demo, $shift) {
+            [$label, $categories] = $p;
+            $top = $i === 0 ? 250 : 170;
+            $boxes = [
+                ['lead', 60, $top, 1080, 720],
+                ['column', 60, $top + 740, 350, 520],
+                ['column', 425, $top + 740, 350, 520],
+                ['column', 790, $top + 740, 350, 520],
+                ['strip', 60, $top + 1280, 530, 1740 - $top - 1280],
+                ['strip', 610, $top + 1280, 530, 1740 - $top - 1280],
+            ];
+            $used = [];
+
+            $regions = collect($boxes)->map(function ($box, $n) use ($demo, $categories, $shift, $i, &$used) {
+                $category = $categories[$n];
+                $index = ($shift + $i * 3 + $n) % count(self::HEADLINES[$category]);
+                // Same category twice on a page: take the next headline
+                while (in_array("$category$index", $used, true)) {
+                    $index = ($index + 1) % count(self::HEADLINES[$category]);
+                }
+                $used[] = "$category$index";
+                [$kind, $x, $y, $w, $h] = $box;
+
+                return ['kind' => $kind, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'article' => $demo->item($category, $index)];
+            })->all();
+
+            return ['number' => $i + 1, 'label' => $label, 'image' => null, 'regions' => $regions];
+        })->all();
+    }
+
+    /** News list for a category page. */
+    public static function category(string $slug): ?array
+    {
+        $category = self::CATEGORIES[$slug] ?? null;
+        if (! $category) {
+            return null;
+        }
+
+        $demo = new self;
+        $items = $category['source'] ? $demo->many($category['source'], 21) : $demo->mix(21);
+        $parent = $category['parent'] ?? null;
+
+        // Sub-categories of the parent (e.g. divisions under সারাদেশ)
+        $familySlug = $parent ?? $slug;
+        $children = collect(self::CATEGORIES)
+            ->filter(fn ($c) => ($c['parent'] ?? null) === $familySlug)
+            ->map(fn ($c, $s) => ['label' => $c['label'], 'url' => route('category.show', $s), 'slug' => $s])
+            ->values();
+
+        return [
+            'category' => [
+                'slug' => $slug,
+                'label' => $category['label'],
+                'parent' => $parent ? ['label' => self::CATEGORIES[$parent]['label'], 'url' => route('category.show', $parent)] : null,
+                'children' => $children,
+            ],
+            'items' => $items,
+            'latest' => $demo->mix(10),
+            'popular' => $demo->mix(10, 3),
+        ];
+    }
+
+    private function build(): array
+    {
+        return [
+            'trending' => ['শীত', 'ডেঙ্গু', 'স্বর্ণের দাম', 'বিদ্যুৎ', 'রপ্তানি', 'ক্রিকেট', 'নির্বাচন', 'শিক্ষা'],
+            'lead' => [
+                'main' => $this->item('national', 0),
+                'headlines' => [$this->item('country', 1), $this->item('health', 1), $this->item('international', 4)],
+                'cards' => [
+                    $this->item('country', 0), $this->item('national', 4), $this->item('economy', 0),
+                    $this->item('international', 3), $this->item('international', 6), $this->item('international', 1),
+                ],
+            ],
+            'slider' => $this->many('national', 4, 1),
+            'latest' => $this->mix(10),
+            'popular' => $this->mix(10, 3),
+            'national' => $this->many('national', 7),
+            'international' => $this->many('international', 8, 0, true),
+            'politics' => $this->many('politics', 5),
+            'country' => $this->many('country', 6),
+            'economy' => $this->many('economy', 7),
+            'sports' => $this->many('sports', 7),
+            'religion' => $this->many('religion', 5),
+            'entertainment' => $this->many('entertainment', 7),
+            'videos' => $this->many('national', 6, 2),
+            'quad' => [
+                ['title' => 'শিক্ষাঙ্গন', 'url' => route('category.show', 'education'), 'items' => $this->many('education', 4)],
+                ['title' => 'স্বাস্থ্য', 'url' => route('category.show', 'health'), 'items' => $this->many('health', 4)],
+                ['title' => 'বিজ্ঞান ও প্রযুক্তি', 'url' => route('category.show', 'tech'), 'items' => $this->many('tech', 4)],
+                ['title' => 'প্রবাস', 'url' => route('category.show', 'probash'), 'items' => $this->many('probash', 4)],
+            ],
+        ];
+    }
+
+    private function many(string $category, int $count, int $offset = 0, bool $withKicker = false): array
+    {
+        $items = [];
+        for ($i = 0; $i < $count; $i++) {
+            $items[] = $this->item($category, $i + $offset, $withKicker && $i >= 4);
+        }
+
+        return $items;
+    }
+
+    private function mix(int $count, int $offset = 0): array
+    {
+        $categories = ['national', 'country', 'politics', 'economy', 'international', 'sports', 'entertainment'];
+        $items = [];
+        for ($i = 0; $i < $count; $i++) {
+            $items[] = $this->item($categories[($i + $offset) % count($categories)], $i + $offset);
+        }
+
+        return $items;
+    }
+
+    private function item(string $category, int $index, bool $withKicker = false): array
+    {
+        $headlines = self::HEADLINES[$category];
+        $number = array_search($category, array_keys(self::HEADLINES), true);
+        $id = ($number + 1) * 1000 + $index;
+        $published = now()->subMinutes($index * 41 + $number * 13 + 5);
+
+        return [
+            'id' => $id,
+            'title' => $headlines[$index % count($headlines)],
+            'excerpt' => self::EXCERPTS[$id % count(self::EXCERPTS)],
+            'kicker' => $withKicker ? self::KICKERS[$id % count(self::KICKERS)] : null,
+            'image' => "https://picsum.photos/seed/{$category}{$index}/800/500",
+            'url' => route('article.show', $id),
+            'category' => self::CATEGORIES[$category]['label'],
+            'category_url' => route('category.show', $category),
+            'time' => Bangla::dateTime($published),
+            'date' => Bangla::date($published),
+        ];
+    }
+}

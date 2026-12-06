@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="728" height="90" viewBox="0 0 728 90">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3557"/><stop offset="1" stop-color="#457b9d"/></linearGradient></defs>
+  <rect width="728" height="90" fill="url(#g)"/>
+  <circle cx="688" cy="20" r="65" fill="#ffffff" opacity=".08"/>
+  <text x="50%" y="46%" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#fff">SAMPLE AD</text>
+  <text x="50%" y="75%" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#f1faee">728x90 • demo banner</text>
+</svg>
