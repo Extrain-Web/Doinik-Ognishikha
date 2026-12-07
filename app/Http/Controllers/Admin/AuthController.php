@@ -3,21 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminAuth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/**
- * DEMO LOGIN: any email and password are accepted, so the admin design can be
- * reviewed before the backend exists. Replace with real authentication
- * (users table + Auth::attempt) before the site goes live.
- */
+/** One admin account, set by ADMIN_EMAIL and ADMIN_PASSWORD in .env. */
 class AuthController extends Controller
 {
     public function show(Request $request): Response|RedirectResponse
     {
-        if ($request->session()->has('admin')) {
+        if (hash_equals(AdminAuth::stamp(), (string) $request->session()->get('admin_stamp'))) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -28,14 +26,24 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
         ], [
             'email.required' => 'ইমেইল লিখুন।',
             'email.email' => 'সঠিক ইমেইল লিখুন।',
             'password.required' => 'পাসওয়ার্ড লিখুন।',
         ]);
 
+        $email = (string) config('admin.email');
+        $password = (string) config('admin.password');
+        $ok = $email !== '' && $password !== ''
+            && hash_equals(strtolower($email), strtolower($data['email']))
+            && hash_equals($password, $data['password']);
+        if (! $ok) {
+            throw ValidationException::withMessages(['email' => 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।']);
+        }
+
         $request->session()->regenerate();
+        $request->session()->put('admin_stamp', AdminAuth::stamp());
         $request->session()->put('admin', [
             'name' => ucfirst(strstr($data['email'], '@', true)),
             'email' => $data['email'],
@@ -47,7 +55,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget('admin');
+        $request->session()->forget(['admin', 'admin_stamp']);
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');

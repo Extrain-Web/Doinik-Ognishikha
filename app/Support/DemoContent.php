@@ -149,6 +149,70 @@ class DemoContent
         'opinion' => ['label' => 'মতামত', 'source' => 'politics'],
     ];
 
+    /** Paragraphs that fit the topic, put before the general ones in BODY. */
+    private const TOPIC_BODY = [
+        'national' => [
+            'সরকারের সংশ্লিষ্ট মন্ত্রণালয় সূত্রে জানা গেছে, প্রকল্পের নকশা ও ব্যয়ের হিসাব ইতিমধ্যে চূড়ান্ত হয়েছে। কাজের অগ্রগতি দেখতে একটি আন্তঃমন্ত্রণালয় কমিটি প্রতি মাসে বৈঠক করবে এবং প্রতিবেদন প্রকাশ করবে।',
+            'নাগরিকেরা যাতে ঘরে বসেই সেবা ও তথ্য পান, সে জন্য একটি হেল্পলাইন ও ওয়েবসাইট চালু রাখা হবে। অভিযোগ জমা পড়লে তিন কর্মদিবসের মধ্যে জবাব দেওয়ার নির্দেশনা রয়েছে।',
+            'নগর পরিকল্পনাবিদেরা মনে করেন, বড় উদ্যোগের পাশাপাশি ছোট ছোট সমস্যার সমাধানেও নজর দিতে হবে। তা না হলে মানুষের দৈনন্দিন ভোগান্তি কমবে না।',
+        ],
+        'politics' => [
+            'দলীয় সূত্র জানায়, কেন্দ্রীয় নেতারা কয়েক দফা বৈঠক করে নিজেদের অবস্থান ঠিক করেছেন। তৃণমূলের মতামতও নেওয়া হয়েছে। আলোচনার মাধ্যমে মতপার্থক্য কমিয়ে আনার পক্ষে মত দিয়েছেন বেশির ভাগ নেতা।',
+            'রাজনৈতিক বিশ্লেষকেরা বলছেন, সব পক্ষের অংশগ্রহণ নিশ্চিত করা গেলে আস্থার পরিবেশ তৈরি হবে। এ জন্য নিয়মিত সংলাপ ও পরস্পরের প্রতি সহনশীলতা দরকার।',
+            'আগামী সপ্তাহে আরও এক দফা বৈঠক হওয়ার কথা রয়েছে। সেখানে লিখিত প্রস্তাব তুলে ধরা হবে। বৈঠক শেষে যৌথ সংবাদ সম্মেলনে সিদ্ধান্ত জানানো হবে বলে আশা করা হচ্ছে।',
+        ],
+        'economy' => [
+            'ব্যাংক ও আর্থিক খাতের কর্মকর্তারা বলছেন, গত কয়েক মাসে বাজারে স্থিতি ফিরতে শুরু করেছে। লেনদেন বেড়েছে, উদ্যোক্তারাও নতুন বিনিয়োগের পরিকল্পনা করছেন।',
+            'ব্যবসায়ী সংগঠনের নেতারা জানান, জ্বালানির সরবরাহ ও বন্দরের সেবা স্বাভাবিক থাকলে এ ধারা ধরে রাখা সম্ভব। তারা কর কাঠামো সহজ করা এবং ঋণের সুদ সহনীয় রাখার দাবি জানিয়েছেন।',
+            'অর্থনীতিবিদদের মতে, সূচকের উন্নতি তখনই অর্থবহ হবে, যখন নিত্যপণ্যের বাজারে তার প্রভাব পড়বে। সাধারণ ক্রেতার স্বস্তিই হওয়া উচিত নীতির মূল লক্ষ্য।',
+        ],
+        'international' => [
+            'আন্তর্জাতিক সংস্থাগুলো পরিস্থিতির ওপর নজর রাখছে। কূটনীতিকেরা বলছেন, একক কোনো দেশের পক্ষে এ সংকটের সমাধান সম্ভব নয়, দরকার সমন্বিত উদ্যোগ ও দীর্ঘমেয়াদি প্রতিশ্রুতি।',
+            'বিভিন্ন দেশের প্রতিনিধিরা আলোচনায় অংশ নিয়ে নিজেদের অবস্থান তুলে ধরেন। উন্নয়নশীল দেশগুলো প্রযুক্তি ও অর্থায়নে ন্যায্য অংশীদারত্ব চেয়েছে।',
+            'বিশ্লেষকদের ধারণা, এর প্রভাব দক্ষিণ এশিয়ার বাজার ও বাণিজ্যেও পড়বে। বাংলাদেশকে আগেভাগে প্রস্তুতি নেওয়ার পরামর্শ দিয়েছেন তারা।',
+        ],
+        'country' => [
+            'উপজেলা প্রশাসন জানিয়েছে, ক্ষতিগ্রস্ত ও সুবিধাভোগীদের তালিকা তৈরির কাজ চলছে। ইউনিয়ন পরিষদের মাধ্যমে তথ্য যাচাই করা হবে, যাতে প্রকৃত মানুষ বাদ না পড়েন।',
+            'এলাকার কৃষক ও ব্যবসায়ীরা বলছেন, যোগাযোগব্যবস্থা ভালো হলে পণ্য পরিবহনের খরচ কমবে। স্থানীয় বাজারে ন্যায্য দাম পাওয়াও সহজ হবে।',
+            'স্থানীয় এক স্কুলশিক্ষক বলেন, এলাকার তরুণেরা স্বেচ্ছায় কাজে হাত লাগিয়েছেন। সবাই মিলে এগিয়ে এলে ছোট এলাকার বড় সমস্যাও সমাধান করা যায়।',
+        ],
+        'sports' => [
+            'ম্যাচের শুরু থেকেই দল ছিল আত্মবিশ্বাসী। কোচ জানান, অনুশীলনে যে পরিকল্পনা করা হয়েছিল, খেলোয়াড়েরা মাঠে তার বেশির ভাগই কাজে লাগাতে পেরেছেন।',
+            'অধিনায়ক বলেন, দলের তরুণদের পারফরম্যান্স সবচেয়ে বড় পাওয়া। চাপের মুহূর্তে তারা মাথা ঠান্ডা রেখে খেলেছেন। সামনের ম্যাচেও এ ছন্দ ধরে রাখতে চান তারা।',
+            'গ্যালারিতে দর্শকের উপস্থিতি ছিল চোখে পড়ার মতো। ম্যাচ শেষে সমর্থকেরা পতাকা হাতে উল্লাস করেন। পরের ম্যাচের টিকিট বিক্রি শুরু হবে আগামী সপ্তাহে।',
+        ],
+        'entertainment' => [
+            'নির্মাতা জানান, গল্প বাছাই থেকে শুরু করে দৃশ্যধারণ, সব জায়গায় দর্শকের রুচির কথা মাথায় রাখা হয়েছে। শিল্পীরাও চরিত্রের জন্য দীর্ঘ প্রস্তুতি নিয়েছেন।',
+            'সামাজিক যোগাযোগমাধ্যমে এরই মধ্যে আলোচনা শুরু হয়েছে। ভক্তরা বলছেন, দেশীয় গল্পে এমন আয়োজন আরও বেশি দেখতে চান তারা।',
+            'সংশ্লিষ্টরা মনে করেন, ভালো কাজ হলে দর্শক আবার প্রেক্ষাগৃহ ও মঞ্চে ফিরবেন। এ জন্য প্রচার ও পরিবেশনায় পেশাদারত্ব বাড়ানোর পরামর্শ তাদের।',
+        ],
+        'religion' => [
+            'আলেমরা বলেন, ধর্মের মূল শিক্ষা হলো মানুষের কল্যাণ, সততা ও সংযম। দৈনন্দিন জীবনের ছোট ছোট কাজেও এ শিক্ষার চর্চা করা যায়।',
+            'পরিবার থেকেই নৈতিক শিক্ষার শুরু হওয়া উচিত বলে মনে করেন তারা। বড়দের আচরণ দেখেই শিশুরা সবচেয়ে বেশি শেখে।',
+            'প্রতিবেশীর খোঁজ নেওয়া, অসহায়ের পাশে দাঁড়ানো এবং কথা দিয়ে কথা রাখার মতো গুণ সমাজে পারস্পরিক আস্থা বাড়ায়।',
+        ],
+        'education' => [
+            'শিক্ষকেরা জানান, মুখস্থনির্ভর পড়ার বদলে হাতে-কলমে শেখার ওপর জোর দেওয়া হচ্ছে। এতে শিক্ষার্থীদের আগ্রহ ও শ্রেণিকক্ষে উপস্থিতি দুটোই বাড়ছে।',
+            'অভিভাবকেরা পাঠদানের মান ও ব্যয়ের মধ্যে ভারসাম্য চান। গ্রামের প্রতিষ্ঠানগুলোতে ল্যাব ও গ্রন্থাগারের সুবিধা বাড়ানোর দাবিও তাদের।',
+            'শিক্ষাবিদেরা বলছেন, শিক্ষক প্রশিক্ষণে বিনিয়োগ না বাড়ালে কোনো পরিবর্তনই স্থায়ী হবে না।',
+        ],
+        'health' => [
+            'চিকিৎসকেরা বলছেন, উপসর্গ দেখা দিলে দেরি না করে নিকটস্থ স্বাস্থ্যকেন্দ্রে যাওয়া উচিত। নিজে থেকে ওষুধ খেলে জটিলতা বাড়তে পারে।',
+            'পর্যাপ্ত পানি পান, সুষম খাবার, নিয়মিত হাঁটা ও পরিমিত ঘুম শরীরের রোগ প্রতিরোধক্ষমতা ধরে রাখতে সাহায্য করে। শিশু ও বয়স্কদের দিকে বাড়তি নজর দিতে হবে।',
+            'হাসপাতালগুলোতে বাড়তি শয্যা ও জনবল রাখার প্রস্তুতি নেওয়া হয়েছে। সচেতনতা বাড়াতে স্কুল ও পাড়া-মহল্লায় প্রচার চালানো হবে।',
+        ],
+        'tech' => [
+            'উদ্ভাবকেরা জানান, প্রযুক্তিটি সহজ ও কম খরচে ব্যবহার করার মতো করে তৈরি করা হয়েছে। পরীক্ষামূলক ব্যবহারে ভালো ফল পাওয়া গেছে।',
+            'তথ্যপ্রযুক্তি বিশেষজ্ঞরা ব্যবহারকারীর তথ্যের নিরাপত্তার ওপর জোর দিয়েছেন। শক্তিশালী পাসওয়ার্ড ও নিয়মিত সফটওয়্যার হালনাগাদের পরামর্শ তাদের।',
+            'তরুণ উদ্যোক্তারা বলছেন, প্রশিক্ষণ ও প্রাথমিক পুঁজির সুযোগ বাড়লে দেশেই বিশ্বমানের পণ্য তৈরি করা সম্ভব।',
+        ],
+        'probash' => [
+            'প্রবাসীরা জানান, দীর্ঘদিন ধরে তারা সহজ ও দ্রুত সেবার অপেক্ষায় ছিলেন। দূতাবাসের কর্মকর্তারা নিয়মিত গণশুনানি করার আশ্বাস দিয়েছেন।',
+            'বিদেশে যাওয়ার আগে ভাষা ও কারিগরি প্রশিক্ষণ নিলে ভালো বেতনের কাজ পাওয়া সহজ হয়। দালালের বদলে বৈধ পথে যাওয়ার পরামর্শ দিয়েছেন সংশ্লিষ্টরা।',
+            'প্রবাসী সংগঠনগুলো নতুন প্রজন্মকে বাংলা ভাষা ও সংস্কৃতির সঙ্গে যুক্ত রাখতে সাপ্তাহিক পাঠশালা ও উৎসবের আয়োজন করছে।',
+        ],
+    ];
+
     private const BODY = [
         'বিষয়টি নিয়ে দীর্ঘদিন ধরেই আলোচনা চলছিল। সংশ্লিষ্ট মহল বলছে, এবার বাস্তব পদক্ষেপ নেওয়ায় সাধারণ মানুষ এর সুফল পাবেন। প্রাথমিকভাবে কয়েকটি এলাকায় কার্যক্রম শুরু হবে, পরে ধাপে ধাপে তা সারা দেশে ছড়িয়ে দেওয়া হবে।',
         'বৃহস্পতিবার এক সংবাদ সম্মেলনে দায়িত্বপ্রাপ্ত কর্মকর্তারা জানান, পরিকল্পনা অনুযায়ী কাজ এগোচ্ছে। নির্ধারিত সময়ের মধ্যেই প্রথম ধাপের কাজ শেষ করার লক্ষ্য নিয়ে তারা মাঠে কাজ করছেন।',
@@ -185,7 +249,7 @@ class DemoContent
                 'author' => 'নিজস্ব প্রতিবেদক',
                 'caption' => 'ছবি: সংগৃহীত',
                 'tags' => [$article['category'], 'বাংলাদেশ', 'সর্বশেষ'],
-                'body' => self::BODY,
+                'body' => self::story($category, $index),
             ],
             'related' => $demo->many($category, 4, $index + 1),
             'readMore' => $demo->mix(5, $index + 2),
@@ -243,11 +307,59 @@ class DemoContent
             ->all();
     }
 
-    /** Demo story text for e-paper pages. */
-    public static function body(): array
+    /** Full demo text of one story: opening, topic paragraphs, then general ones. */
+    public static function story(string $category, int $index): array
     {
-        return self::BODY;
+        $title = self::HEADLINES[$category][$index % count(self::HEADLINES[$category])];
+        $topic = self::TOPIC_BODY[$category] ?? [];
+        $turn = fn (array $list) => $list ? [...array_slice($list, $index % count($list)), ...array_slice($list, 0, $index % count($list))] : [];
+
+        return [$title.'। '.self::EXCERPTS[$index % count(self::EXCERPTS)], ...$turn($topic), ...$turn(self::BODY)];
     }
+
+    /** The same text by article id. */
+    public static function body(int $id): array
+    {
+        return self::article($id)['article']['body'] ?? self::BODY;
+    }
+
+    /**
+     * E-paper page layouts on a six-column grid. Each box is
+     * [first column, columns, y, height, style]; EpaperPage.jsx typesets it.
+     * Style: head (headline size), photo [first text column, columns, min height],
+     * top (photo above the headline), quote (column with a pull quote), tint, center.
+     */
+    private const EPAPER_LAYOUTS = [
+        'front' => [
+            [0, 4, 272, 520, ['head' => 56, 'center' => true, 'photo' => [1, 2, 230], 'quote' => 3]],
+            [4, 2, 272, 520, ['head' => 35, 'photo' => [0, 2, 170], 'kicker' => true]],
+            [0, 1, 816, 470, ['head' => 25, 'kicker' => true]],
+            [1, 3, 816, 470, ['head' => 34, 'top' => true, 'center' => true, 'photo' => [0, 3, 250]]],
+            [4, 1, 816, 470, ['head' => 24, 'photo' => [0, 1, 100]]],
+            [5, 1, 816, 470, ['head' => 24, 'tint' => 'cream']],
+            [0, 2, 1310, 450, ['head' => 31, 'photo' => [1, 1, 130]]],
+            [2, 2, 1310, 450, ['head' => 31, 'tint' => 'blue', 'photo' => [0, 1, 130]]],
+            [4, 2, 1310, 450, ['head' => 31, 'top' => true, 'photo' => [0, 2, 170]]],
+        ],
+        'a' => [
+            [0, 4, 150, 560, ['head' => 50, 'photo' => [0, 2, 250], 'quote' => 3]],
+            [4, 2, 150, 560, ['head' => 33, 'top' => true, 'photo' => [0, 2, 200]]],
+            [0, 2, 734, 490, ['head' => 30, 'photo' => [1, 1, 130], 'kicker' => true]],
+            [2, 2, 734, 490, ['head' => 30, 'tint' => 'blue', 'photo' => [0, 1, 130]]],
+            [4, 2, 734, 490, ['head' => 30, 'photo' => [0, 2, 150]]],
+            [0, 3, 1248, 512, ['head' => 36, 'top' => true, 'center' => true, 'photo' => [0, 3, 230]]],
+            [3, 3, 1248, 512, ['head' => 36, 'tint' => 'cream', 'photo' => [1, 1, 130]]],
+        ],
+        'b' => [
+            [2, 4, 150, 560, ['head' => 50, 'center' => true, 'top' => true, 'photo' => [0, 4, 270]]],
+            [0, 2, 150, 560, ['head' => 32, 'photo' => [0, 1, 140], 'kicker' => true]],
+            [0, 3, 734, 490, ['head' => 36, 'photo' => [1, 2, 190]]],
+            [3, 1, 734, 490, ['head' => 24, 'tint' => 'cream']],
+            [4, 2, 734, 490, ['head' => 30, 'top' => true, 'photo' => [0, 2, 180]]],
+            [0, 4, 1248, 512, ['head' => 42, 'photo' => [2, 2, 220], 'quote' => 1]],
+            [4, 2, 1248, 512, ['head' => 30, 'tint' => 'blue', 'photo' => [0, 2, 150]]],
+        ],
+    ];
 
     /**
      * E-paper edition of one day. Each page has news regions (x, y, w, h on a
@@ -256,48 +368,55 @@ class DemoContent
      */
     public static function epaper(\Carbon\CarbonInterface $date): array
     {
+        // No story appears twice: the counts per category stay within HEADLINES
         $pages = [
-            ['প্রথম পাতা', ['national', 'politics', 'country', 'economy', 'international', 'sports']],
-            ['রাজনীতি', ['politics', 'politics', 'national', 'politics', 'national', 'country']],
-            ['অর্থনীতি', ['economy', 'economy', 'economy', 'national', 'economy', 'probash']],
-            ['বিশ্ব', ['international', 'international', 'international', 'international', 'tech', 'international']],
-            ['সারাদেশ', ['country', 'country', 'country', 'country', 'country', 'health']],
-            ['বিনোদন', ['entertainment', 'entertainment', 'entertainment', 'entertainment', 'entertainment', 'education']],
-            ['খেলা', ['sports', 'sports', 'sports', 'sports', 'sports', 'sports']],
-            ['শেষের পাতা', ['national', 'country', 'health', 'education', 'tech', 'religion']],
+            ['প্রথম পাতা', 'front', ['national', 'politics', 'economy', 'country', 'health', 'education', 'national', 'international', 'national']],
+            ['রাজনীতি', 'a', ['politics', 'politics', 'politics', 'national', 'politics', 'politics', 'national']],
+            ['অর্থনীতি', 'b', ['economy', 'economy', 'economy', 'probash', 'economy', 'economy', 'economy']],
+            ['বিশ্ব', 'a', ['international', 'international', 'international', 'international', 'probash', 'international', 'international']],
+            ['সারাদেশ', 'b', ['country', 'country', 'country', 'health', 'country', 'country', 'country']],
+            ['বিনোদন', 'a', array_fill(0, 7, 'entertainment')],
+            ['খেলা', 'b', array_fill(0, 7, 'sports')],
+            ['শেষের পাতা', 'a', ['national', 'national', 'religion', 'education', 'health', 'tech', 'national']],
         ];
 
         $demo = new self;
-        $shift = $date->dayOfYear;
+        $next = [];
 
-        return collect($pages)->map(function ($p, $i) use ($demo, $shift) {
-            [$label, $categories] = $p;
-            $top = $i === 0 ? 250 : 170;
-            $boxes = [
-                ['lead', 60, $top, 1080, 720],
-                ['column', 60, $top + 740, 350, 520],
-                ['column', 425, $top + 740, 350, 520],
-                ['column', 790, $top + 740, 350, 520],
-                ['strip', 60, $top + 1280, 530, 1740 - $top - 1280],
-                ['strip', 610, $top + 1280, 530, 1740 - $top - 1280],
-            ];
-            $used = [];
+        $result = collect($pages)->map(function ($p, $i) use ($demo, $date, &$next) {
+            [$label, $layout, $categories] = $p;
 
-            $regions = collect($boxes)->map(function ($box, $n) use ($demo, $categories, $shift, $i, &$used) {
+            $regions = collect(self::EPAPER_LAYOUTS[$layout])->map(function ($box, $n) use ($demo, $categories, $date, &$next) {
                 $category = $categories[$n];
-                $index = ($shift + $i * 3 + $n) % count(self::HEADLINES[$category]);
-                // Same category twice on a page: take the next headline
-                while (in_array("$category$index", $used, true)) {
-                    $index = ($index + 1) % count(self::HEADLINES[$category]);
-                }
-                $used[] = "$category$index";
-                [$kind, $x, $y, $w, $h] = $box;
+                $next[$category] = ($next[$category] ?? -1) + 1;
+                $index = ($date->dayOfYear + $next[$category]) % count(self::HEADLINES[$category]);
+                [$column, $span, $y, $h, $style] = $box;
 
-                return ['kind' => $kind, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'article' => $demo->item($category, $index)];
+                return [
+                    // Six columns of 172 with gaps of 18, inside margins of 39
+                    'x' => 39 + $column * 190, 'y' => $y, 'w' => $span * 190 - 18, 'h' => $h,
+                    'columns' => $span, 'style' => $style,
+                    'article' => [
+                        ...$demo->item($category, $index),
+                        'kicker' => self::CATEGORIES[$category]['label'],
+                        'author' => 'নিজস্ব প্রতিবেদক',
+                        'body' => self::story($category, $index),
+                    ],
+                ];
             })->all();
 
             return ['number' => $i + 1, 'label' => $label, 'image' => null, 'regions' => $regions];
         })->all();
+
+        // Small "inside" boxes beside the name on the front page
+        $result[0]['teasers'] = collect([6, 5])->map(fn ($i) => [
+            'label' => $result[$i]['label'],
+            'page' => $i + 1,
+            'title' => $result[$i]['regions'][0]['article']['title'],
+            'image' => $result[$i]['regions'][0]['article']['image'],
+        ])->all();
+
+        return $result;
     }
 
     /** News list for a category page. */

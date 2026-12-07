@@ -17,7 +17,7 @@ The design is complete; most of the backend is still to be built.
 
 - News and visitor numbers are sample data.
 - Admin forms do not save yet. Contact messages are real and stored in the database.
-- **The admin login is a demo and accepts any email and password.** Add real authentication before putting the site online.
+- The admin panel has one account, set by `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. Nobody can log in until both are set.
 
 ## Stack
 

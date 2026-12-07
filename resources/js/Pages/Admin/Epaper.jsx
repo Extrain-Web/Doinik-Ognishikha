@@ -11,7 +11,7 @@ const MODES = [
     ['upload', 'আপলোড', 'ছাপা পত্রিকার পাতার ছবি বা PDF আপলোড করুন, তারপর পাতার উপর খবরের জায়গা চিহ্নিত করুন।'],
 ];
 
-export default function Epaper({ mode: initialMode, date, dateLabel, pages, body, editions }) {
+export default function Epaper({ mode: initialMode, date, dateLabel, pages, editions }) {
     const { site } = usePage().props;
     const [mode, setMode] = useState(initialMode);
     const [current, setCurrent] = useState(0);
@@ -60,7 +60,7 @@ export default function Epaper({ mode: initialMode, date, dateLabel, pages, body
                     <div className="thin-scrollbar flex gap-2 overflow-x-auto xl:max-h-[760px] xl:flex-col xl:overflow-y-auto">
                         {pages.map((p, i) => (
                             <button key={p.number} onClick={() => { setCurrent(i); setRegion(0); }} className={`relative w-24 shrink-0 overflow-hidden rounded-md border-2 xl:w-full ${i === current ? 'border-brand' : 'border-slate-200 hover:border-slate-300'}`}>
-                                <EpaperPage page={p} body={body} siteName={site.name} dateLabel={dateLabel} className="block w-full" />
+                                <EpaperPage page={p} siteName={site.name} tagline={site.tagline} total={pages.length} dateLabel={dateLabel} className="block w-full" />
                                 <span className={`absolute left-0 top-0 px-1.5 text-xs font-bold text-white ${i === current ? 'bg-brand' : 'bg-slate-700'}`}>{bn(p.number)}</span>
                                 <span className="block truncate border-t border-slate-200 bg-white px-1 py-0.5 text-[11px]">{p.label}</span>
                             </button>
@@ -72,8 +72,8 @@ export default function Epaper({ mode: initialMode, date, dateLabel, pages, body
                 <Card title={`পৃষ্ঠা ${bn(page.number)}: ${page.label}`} action={<span className="text-xs text-slate-500">খবরের অংশে ক্লিক করে বাছাই করুন</span>} bodyClass="bg-slate-100 p-4">
                     <EpaperPage
                         page={page}
-                        body={body}
-                        siteName={site.name}
+                       
+                        siteName={site.name} tagline={site.tagline} total={pages.length}
                         dateLabel={dateLabel}
                         selected={region}
                         onSelect={setRegion}

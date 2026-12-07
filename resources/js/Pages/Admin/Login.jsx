@@ -93,9 +93,6 @@ export default function Login() {
                             {form.processing ? 'প্রবেশ করা হচ্ছে...' : 'লগইন করুন'}
                         </button>
                     </form>
-                    <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-                        ডেমো মোড: যেকোনো ইমেইল আর পাসওয়ার্ড দিলেই প্রবেশ করা যাবে।
-                    </p>
                 </div>
             </div>
         </div>

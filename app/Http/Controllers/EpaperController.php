@@ -26,7 +26,6 @@ class EpaperController extends Controller
             'page' => $page,
             // Whole edition as one PDF, once the backend can upload it
             'pdf' => null,
-            'body' => DemoContent::body(),
         ]);
     }
 

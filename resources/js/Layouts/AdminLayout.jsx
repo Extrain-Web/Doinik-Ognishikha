@@ -128,7 +128,7 @@ export default function AdminLayout({ title, children }) {
 
             <div className="lg:pl-64">
                 <div className="bg-amber-50 px-4 py-1.5 text-center text-xs text-amber-800">
-                    ডেমো মোড: যেকোনো ইমেইল-পাসওয়ার্ডে লগইন হয়, সংখ্যাগুলো নমুনা, আর পরিবর্তন এখনো সেভ হয় না।
+                    ডেমো মোড: সংখ্যাগুলো নমুনা, আর পরিবর্তন এখনো সেভ হয় না।
                 </div>
                 <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
                     <button onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-slate-100 lg:hidden" aria-label="মেনু">

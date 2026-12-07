@@ -42,7 +42,7 @@ class HandleInertiaRequests extends Middleware
             'site' => fn () => SiteSettings::all(),
             'today' => fn () => Bangla::longDate(now()),
             'flash' => fn () => ['success' => $request->session()->get('success')],
-            // Demo admin session (admin panel only)
+            // Admin session (admin panel only)
             'admin' => fn () => $request->is('admin*') ? $request->session()->get('admin') : null,
             'adminUnread' => fn () => $request->is('admin*') && $request->session()->has('admin')
                 ? \App\Models\ContactMessage::whereNull('read_at')->count()

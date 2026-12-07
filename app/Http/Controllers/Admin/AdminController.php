@@ -119,7 +119,7 @@ class AdminController extends Controller
         abort_if($id && ! $post, 404);
 
         return Inertia::render('Admin/PostForm', [
-            'post' => $post ? [...$post, 'body' => DemoContent::body()] : null,
+            'post' => $post ? [...$post, 'body' => DemoContent::body($id)] : null,
             'categories' => array_values(DemoContent::mainCategories()),
         ]);
     }
@@ -167,7 +167,6 @@ class AdminController extends Controller
             'date' => $date->toDateString(),
             'dateLabel' => Bangla::longDate($date),
             'pages' => DemoContent::epaper($date),
-            'body' => DemoContent::body(),
             'editions' => collect(range(0, 6))->map(fn ($d) => [
                 'date' => now()->subDays($d)->toDateString(),
                 'label' => Bangla::longDate(now()->subDays($d)),
