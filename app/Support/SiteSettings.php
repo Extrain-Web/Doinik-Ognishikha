@@ -26,6 +26,7 @@ class SiteSettings
             ]);
             $settings['logo'] = self::asset($settings['logo']);
             $settings['logo_footer'] = self::asset($settings['logo_footer']) ?? $settings['logo'];
+            $settings['epaper']['logo'] = self::asset($settings['epaper']['logo']);
             $settings['favicon'] = self::asset($settings['favicon']);
 
             return $settings;

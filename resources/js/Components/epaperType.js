@@ -152,7 +152,7 @@ export function layoutStory({ w: boxW, h: boxH, columns, style, article }) {
                 }
                 const l = text[n++];
                 const room = colW - l.width;
-                last = { x: colX(c) + l.indent, y: ly + 15, text: l.text, gap: l.end || l.words < 2 ? 0 : Math.min(room / (l.words - 1), 9) };
+                last = { x: colX(c) + l.indent, y: ly + 15, text: l.text, gap: l.end || l.words < 2 ? 0 : Math.min(room / (l.words - 1), 16) };
                 out.lines.push(last);
             }
         });
@@ -172,4 +172,18 @@ export function layoutStory({ w: boxW, h: boxH, columns, style, article }) {
         result = place(photoH);
     }
     return result;
+}
+
+/** A story opened on its own: as tall as the whole text needs. */
+export function layoutClip(article, narrow) {
+    const region = narrow
+        ? { w: 380, columns: 1, style: { head: 32, photo: [0, 1, 230] }, article }
+        : { w: 860, columns: 3, style: { head: 50, photo: [1, 2, 330] }, article };
+    let h = 420;
+    let layout = layoutStory({ ...region, h });
+    while (layout.more && h < 20000) {
+        h += LH;
+        layout = layoutStory({ ...region, h });
+    }
+    return { region: { ...region, h }, layout };
 }

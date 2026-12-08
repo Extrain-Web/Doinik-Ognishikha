@@ -35,6 +35,16 @@ return [
     'logo_footer' => null,
     'favicon' => null,
 
+    // Printed-style masthead of the e-paper. Empty parts are left out.
+    'epaper' => [
+        'logo' => env('EPAPER_LOGO'), // path inside /public; also the faint page background
+        'website' => env('EPAPER_WEBSITE'),
+        'city' => env('EPAPER_CITY', 'ঢাকা'),
+        'registration' => env('EPAPER_REGISTRATION'),
+        'price' => env('EPAPER_PRICE'),
+        'hijri_offset' => (int) env('EPAPER_HIJRI_OFFSET', 0), // +1 or -1 day after the moon sighting
+    ],
+
     'theme' => [
         'primary' => '#c4161c',
         'primary_dark' => '#9e0f14',

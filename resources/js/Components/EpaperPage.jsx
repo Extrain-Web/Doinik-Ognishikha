@@ -4,7 +4,7 @@
  * An uploaded edition has `page.image` (the scanned page) and only the clickable
  * regions are laid over it. An automatic edition has no image: each region's
  * article is typeset here like a printed broadsheet (see epaperType.js).
- * Cropping a region for the side panel is just a different viewBox.
+ * A clicked story opens on its own in EpaperClip.jsx.
  */
 import { memo, useMemo } from 'react';
 import { bn } from '../utils';
@@ -24,6 +24,11 @@ const BRAND = 'var(--color-brand)';
 function Story({ region, version }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version: measure again when the fonts arrive
     const s = useMemo(() => layoutStory(region), [region, version]);
+    return <StoryArt region={region} s={s} />;
+}
+
+/** Draws a story from its finished layout. */
+export function StoryArt({ region, s }) {
     const { style, article, w, h } = region;
     const anchor = style.center ? 'middle' : 'start';
 
@@ -60,69 +65,68 @@ function Story({ region, version }) {
     );
 }
 
-/** "Inside" box beside the paper's name. */
-function Teaser({ teaser, x, flip }) {
-    const cx = flip ? x + 172 : x + 48;
-    const tx = flip ? x + 112 : x + 108;
-    const id = `ear-${teaser.page}`;
-    const lines = breakLines(teaser.title, 108, 14, 'bold').map((l) => l.text);
-    return (
-        <g>
-            <clipPath id={id}><circle cx={cx} cy={112} r={48} /></clipPath>
-            <circle cx={cx} cy={112} r={51} fill={BRAND} />
-            <image href={teaser.image} x={cx - 76} y={64} width={152} height={96} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id})`} />
-            <text textAnchor={flip ? 'end' : 'start'} style={BOLD}>
-                <tspan x={tx} y={80} fontSize={14} fill={BRAND}>{teaser.label} • পৃষ্ঠা {bn(teaser.page)}</tspan>
-                {lines.slice(0, 4).map((l, i) => <tspan key={i} x={tx} y={102 + i * 20} fontSize={14} fill="#222">{l}</tspan>)}
-            </text>
-        </g>
-    );
+/** Faint logo across the page. Drawn last, otherwise photos would hide most of it. */
+export function Watermark({ logo, name, cx, cy, width }) {
+    if (!logo) return <text x={cx} y={cy} textAnchor="middle" fontSize={width / 7} fill="#000" opacity={0.06} style={HEAD}>{name}</text>;
+    return <image href={logo} x={cx - width / 2} y={cy - width / 8} width={width} height={width / 4} opacity={0.09} />;
 }
 
-function Masthead({ page, siteName, tagline, dateLabel, total }) {
+function Masthead({ page, site, dateline, dateLabel }) {
+    const paper = site.epaper ?? {};
     if (page.number === 1) {
-        // Largest size at which the name fits between the two boxes
-        const nameWidth = breakLines(siteName, 1e9, 100, 'heading')[0]?.width || 600;
-        const size = Math.min(124, (610 / nameWidth) * 100);
+        // Without a logo: the name in the largest size that fits
+        const nameWidth = breakLines(site.name, 1e9, 100, 'heading')[0]?.width || 600;
         return (
             <>
-                {page.teasers?.[0] && <Teaser teaser={page.teasers[0]} x={LEFT} />}
-                {page.teasers?.[1] && <Teaser teaser={page.teasers[1]} x={RIGHT - 220} flip />}
-                {tagline && <text x={600} y={44} textAnchor="middle" fontSize={18} fill={BRAND} style={BOLD}>{tagline}</text>}
-                <text x={600} y={160} textAnchor="middle" fontSize={size} fill="#111" style={HEAD}>{siteName}</text>
-                <rect x={LEFT} y={208} width={RIGHT - LEFT} height={36} fill={BRAND} />
-                <g fontSize={17} fill="#fff" style={BOLD}>
-                    <text x={LEFT + 14} y={232}>{dateLabel}</text>
-                    <text x={600} y={232} textAnchor="middle">{page.label}</text>
-                    <text x={RIGHT - 14} y={232} textAnchor="end">{total ? `${bn(total)} পৃষ্ঠা` : `পৃষ্ঠা ${bn(page.number)}`}</text>
-                </g>
-                <rect x={LEFT} y={250} width={RIGHT - LEFT} height={1.5} fill="#111" />
+                {paper.logo ? (
+                    <image href={paper.logo} x={170} y={10} width={800} height={200} />
+                ) : (
+                    <text x={600} y={160} textAnchor="middle" fontSize={Math.min(150, (1000 / nameWidth) * 100)} fill="#111" style={HEAD}>{site.name}</text>
+                )}
+                {paper.website && <text x={970} y={206} textAnchor="end" fontSize={21} fill={BRAND} style={BODY}>{paper.website}</text>}
+                <rect x={LEFT} y={220} width={RIGHT - LEFT} height={1.5} fill="#4db3cc" />
+                <text x={600} y={244} textAnchor="middle" fontSize={17.5} style={BOLD}>
+                    {[...dateline.lead.map((t) => [t, BRAND]), ...dateline.rest.map((t) => [t, '#222'])].map(([t, fill], i) => (
+                        <tspan key={i}>
+                            {i > 0 && <tspan fill="#777">{'\u00a0 | \u00a0'}</tspan>}
+                            <tspan fill={fill}>{t}</tspan>
+                        </tspan>
+                    ))}
+                </text>
+                <rect x={LEFT} y={255} width={RIGHT - LEFT} height={1.5} fill="#4db3cc" />
             </>
         );
     }
     return (
         <>
-            <rect x={LEFT} y={36} width={RIGHT - LEFT} height={4} fill="#111" />
-            <rect x={LEFT} y={52} width={66} height={62} fill={BRAND} />
-            <text x={LEFT + 33} y={98} textAnchor="middle" fontSize={42} fill="#fff" style={HEAD}>{bn(page.number)}</text>
-            <text x={LEFT + 84} y={78} fontSize={24} fill="#111" style={HEAD}>{siteName}</text>
-            <text x={LEFT + 84} y={106} fontSize={15} fill="#555" style={BODY}>{dateLabel}</text>
-            <text x={RIGHT} y={101} textAnchor="end" fontSize={52} fill={BRAND} style={HEAD}>{page.label}</text>
-            <rect x={LEFT} y={126} width={RIGHT - LEFT} height={1.5} fill="#111" />
+            {paper.logo ? (
+                <image href={paper.logo} x={LEFT} y={38} width={290} height={72} preserveAspectRatio="xMinYMid meet" />
+            ) : (
+                <text x={LEFT} y={90} fontSize={36} fill="#111" style={HEAD}>{site.name}</text>
+            )}
+            <text x={600} y={94} textAnchor="middle" fontSize={46} fill={BRAND} style={HEAD}>{page.label}</text>
+            <text textAnchor="end" fontSize={16} fill="#333" style={BOLD}>
+                <tspan x={RIGHT - 78} y={76}>{dateLabel}</tspan>
+                {paper.website && <tspan x={RIGHT - 78} y={100} fill={BRAND}>{paper.website}</tspan>}
+            </text>
+            <rect x={RIGHT - 62} y={48} width={62} height={60} fill="#1a1718" />
+            <text x={RIGHT - 31} y={92} textAnchor="middle" fontSize={40} fill="#fff" style={HEAD}>{bn(page.number)}</text>
+            <rect x={LEFT} y={122} width={RIGHT - LEFT} height={1.5} fill="#4db3cc" />
+            <rect x={LEFT} y={128} width={RIGHT - LEFT} height={1.5} fill="#4db3cc" />
         </>
     );
 }
 
 /** The drawing only. Memoised: hovering and selecting must not typeset the page again. */
-const PageArt = memo(function PageArt({ page, siteName, tagline, dateLabel, total, viewBox, className }) {
+const PageArt = memo(function PageArt({ page, site, dateline, dateLabel, className }) {
     const version = useFontsReady();
     return (
         <svg
-            viewBox={viewBox ?? `0 0 ${PAGE_W} ${PAGE_H}`}
+            viewBox={`0 0 ${PAGE_W} ${PAGE_H}`}
             preserveAspectRatio="xMidYMin meet"
             className={className}
             role="img"
-            aria-label={`${siteName}, ${page.label}`}
+            aria-label={`${site.name}, ${page.label}`}
             textRendering="geometricPrecision"
         >
             {page.image ? (
@@ -130,7 +134,7 @@ const PageArt = memo(function PageArt({ page, siteName, tagline, dateLabel, tota
             ) : (
                 <>
                     <rect width={PAGE_W} height={PAGE_H} fill="#fffefb" />
-                    <Masthead page={page} siteName={siteName} tagline={tagline} dateLabel={dateLabel} total={total} />
+                    <Masthead page={page} site={site} dateline={dateline} dateLabel={dateLabel} />
                     {page.regions.map((r, i) => (
                         <g key={i}>
                             <svg x={r.x} y={r.y} width={r.w} height={r.h} viewBox={`0 0 ${r.w} ${r.h}`} overflow="hidden">
@@ -141,6 +145,7 @@ const PageArt = memo(function PageArt({ page, siteName, tagline, dateLabel, tota
                             {r.y + r.h < 1750 && <rect x={r.x} y={r.y + r.h + 11} width={r.w} height={1.2} fill="#555" />}
                         </g>
                     ))}
+                    <Watermark logo={site.epaper?.logo} name={site.name} cx={600} cy={1010} width={1000} />
                 </>
             )}
         </svg>

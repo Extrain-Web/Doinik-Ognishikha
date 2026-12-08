@@ -69,13 +69,13 @@ export function LatestTabs({ latest, popular, height = 'h-[330px]' }) {
     );
 }
 
-/** First screen: lead story, three text headlines, six card headlines; slider + latest tabs on the right. */
+/** First screen: lead story, six card headlines; slider + latest tabs on the right. */
 export function LeadSection({ lead, slider, latest, popular }) {
     const heroAd = useAd('home_hero').state === 'ad';
     return (
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
             <div>
-                <article className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+                <article className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
                     <div className="order-2 md:order-1">
                         <Title item={lead.main} as="h1" className="text-[26px] font-bold text-brand sm:text-3xl md:text-[34px] md:leading-[1.35]" />
                         <Excerpt item={lead.main} className="mt-3" />
@@ -84,15 +84,9 @@ export function LeadSection({ lead, slider, latest, popular }) {
                     <Thumb item={lead.main} ratio="aspect-[16/9]" className="order-1 rounded-sm md:order-2" />
                 </article>
 
-                <div className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-3 sm:gap-6">
-                    {lead.headlines.map((item) => (
-                        <Title key={item.id} item={item} className="border-b border-line pb-3 text-[17px] sm:border-0 sm:pb-0 sm:text-[19px]" />
-                    ))}
-                </div>
-
                 <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-3">
                     {lead.cards.map((item) => (
-                        <Tile key={item.id} item={item} thumbClass="sm:w-[100px]" titleClass="sm:text-[18px]" className="bg-card p-2 sm:p-2.5" />
+                        <Tile key={item.id} item={item} excerpt thumbClass="sm:w-[110px]" titleClass="sm:text-[18px]" className="bg-card p-2 sm:p-3" />
                     ))}
                 </div>
             </div>
@@ -101,7 +95,7 @@ export function LeadSection({ lead, slider, latest, popular }) {
                 {/* The top-right ad; with no ad running the news slider takes the spot */}
                 {heroAd ? <Ad slot="home_hero" /> : <HeroSlider items={slider} />}
                 <div className="lg:sticky lg:top-16">
-                    <LatestTabs latest={latest} popular={popular} />
+                    <LatestTabs latest={latest} popular={popular} height="h-[290px]" />
                 </div>
             </aside>
         </section>

@@ -75,11 +75,14 @@ const TILE_WRAP = {
     sm: 'flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3',
     md: 'flex flex-col gap-2 md:flex-row md:items-start md:gap-3',
 };
-export function Tile({ item, bp = 'sm', thumbClass = 'sm:w-[100px]', titleClass = '', className = '' }) {
+export function Tile({ item, bp = 'sm', thumbClass = 'sm:w-[100px]', titleClass = '', className = '', excerpt = false, video = false }) {
     return (
         <article className={`${TILE_WRAP[bp]} ${className}`}>
-            <Thumb item={item} className={`w-full shrink-0 ${thumbClass}`} />
-            <Title item={item} className={`flex-1 text-[15px] ${titleClass}`} />
+            <Thumb item={item} video={video} className={`w-full shrink-0 ${thumbClass}`} />
+            <div className="min-w-0 flex-1">
+                <Title item={item} className={`text-[15px] ${titleClass}`} />
+                {excerpt && <Excerpt item={item} lines={2} className="mt-1 text-sm" />}
+            </div>
         </article>
     );
 }

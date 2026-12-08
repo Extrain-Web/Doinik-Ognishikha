@@ -2,20 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 import Ad, { useAdVisible } from '../Components/Ad';
 import { LatestTabs, LeadSection, TrendingBar } from '../Components/Home/TopSections';
-import {
-    AreaNewsSearch,
-    CategoryQuad,
-    CountrySection,
-    EconomySection,
-    EntertainmentSection,
-    InternationalSection,
-    NationalSection,
-    PoliticsSection,
-    ReligionSection,
-    SportsSection,
-    VideoSection,
-    WithSidebar,
-} from '../Components/Home/CategorySections';
+import { AreaNewsSearch, CountrySection, ListSection, PhotoSection, WithSidebar } from '../Components/Home/CategorySections';
 
 export default function Home(props) {
     const { site } = usePage().props;
@@ -32,32 +19,36 @@ export default function Home(props) {
 
                 <Ad slot="home_top" />
 
+                {/* Two designs take turns (ListSection, PhotoSection); only সারাদেশ has its own */}
                 {/* Sidebar ad slots: with no ad and "hide", the section takes the full width */}
                 <WithSidebar sidebar={sidebarAd && <div className="lg:sticky lg:top-16"><Ad slot="home_sidebar" /></div>}>
-                    <NationalSection items={props.national} />
+                    <ListSection title="জাতীয়" url="/category/national" items={props.national} />
                 </WithSidebar>
 
                 <WithSidebar sidebar={sidebarAd2 && <div className="lg:sticky lg:top-16"><Ad slot="home_sidebar_2" /></div>}>
-                    <InternationalSection items={props.international} />
+                    <PhotoSection title="আন্তর্জাতিক" url="/category/international" items={props.international} />
                 </WithSidebar>
 
                 <WithSidebar sidebar={<div className="hidden lg:block"><LatestTabs latest={props.popular} popular={props.latest} height="h-[300px]" /></div>}>
-                    <PoliticsSection items={props.politics} />
+                    <ListSection title="রাজনীতি" url="/category/politics" items={props.politics} />
                 </WithSidebar>
 
                 <WithSidebar sidebar={<AreaNewsSearch />}>
                     <CountrySection items={props.country} />
                 </WithSidebar>
 
-                <EconomySection items={props.economy} />
-                <SportsSection items={props.sports} />
-                <ReligionSection items={props.religion} />
-                <EntertainmentSection items={props.entertainment} />
+                <ListSection title="অর্থনীতি" url="/category/economy" items={props.economy} />
+                <PhotoSection big title="খেলা" url="/category/sports" items={props.sports} ad="home_sports" />
+                <ListSection title="ইসলাম ও জীবন" url="/category/religion" items={props.religion} />
+                <PhotoSection big title="বিনোদন" url="/category/entertainment" items={props.entertainment} ad="home_entertainment" />
 
                 <Ad slot="home_middle" />
 
-                <VideoSection items={props.videos} />
-                <CategoryQuad blocks={props.quad} />
+                <ListSection video title="ভিডিও" url="/category/video" items={props.videos} />
+                <PhotoSection title="শিক্ষাঙ্গন" url="/category/education" items={props.education} />
+                <ListSection title="স্বাস্থ্য" url="/category/health" items={props.health} />
+                <PhotoSection title="বিজ্ঞান ও প্রযুক্তি" url="/category/tech" items={props.tech} />
+                <ListSection title="প্রবাস" url="/category/probash" items={props.probash} />
             </div>
         </MainLayout>
     );

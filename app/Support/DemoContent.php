@@ -78,6 +78,8 @@ class DemoContent
             'মসজিদে শিশুদের জন্য কোরআন শিক্ষার আসর',
             'সদকা ও দানের ফজিলত',
             'পরিবারে সুসম্পর্ক বজায় রাখার শিক্ষা',
+            'প্রতিবেশীর হক আদায়ে সচেতনতার আহ্বান',
+            'জুমার দিনের বিশেষ আমল',
         ],
         'jobs' => [
             'বেসরকারি ব্যাংকে একাধিক পদে নিয়োগ, আবেদন অনলাইনে',
@@ -90,24 +92,36 @@ class DemoContent
             'বিশ্ববিদ্যালয় ভর্তি পরীক্ষার আবেদন শুরু',
             'শিক্ষকদের জন্য নতুন প্রশিক্ষণ কর্মসূচি',
             'বৃত্তি পরীক্ষার ফল প্রকাশ আগামী সপ্তাহে',
+            'গ্রামের স্কুলে চালু হচ্ছে বিজ্ঞান ল্যাব',
+            'পাঠাগারে ফিরছে শিক্ষার্থীরা, বাড়ছে বই পড়া',
+            'কারিগরি শিক্ষায় আগ্রহ বাড়ছে তরুণদের',
         ],
         'health' => [
             'শীতে শিশুদের নিউমোনিয়া থেকে সুরক্ষার উপায়',
             'ডেঙ্গু প্রতিরোধে যা জানা জরুরি',
             'নিয়মিত হাঁটার সাতটি উপকারিতা',
             'রক্তচাপ নিয়ন্ত্রণে খাদ্যাভ্যাসে পরিবর্তন',
+            'পর্যাপ্ত ঘুম না হলে যেসব সমস্যা হতে পারে',
+            'উপজেলা হাসপাতালে বাড়ছে শয্যা',
+            'শীতে ত্বকের যত্নে চিকিৎসকের পরামর্শ',
         ],
         'tech' => [
             'কৃত্রিম বুদ্ধিমত্তায় বদলে যাচ্ছে কাজের ধরন',
             'দেশে ফাইভজি সেবার পরিধি বাড়ছে',
             'স্মার্টফোনের ব্যাটারি ভালো রাখার কৌশল',
             'নতুন অ্যাপে মিলবে সরকারি সেবা',
+            'তরুণদের তৈরি রোবট যাচ্ছে আন্তর্জাতিক প্রতিযোগিতায়',
+            'অনলাইনে নিরাপদ থাকার সহজ কিছু উপায়',
+            'সৌরবিদ্যুতে চলবে সেচপাম্প, কমবে খরচ',
         ],
         'probash' => [
             'প্রবাসী আয়ে নতুন রেকর্ড',
             'মধ্যপ্রাচ্যে কর্মী পাঠানো বাড়ছে',
             'প্রবাসীদের জন্য বিশেষ সঞ্চয়পত্র চালু',
             'বিদেশে দক্ষ কর্মীর চাহিদা বাড়ছে',
+            'প্রবাসে বাংলা উৎসবে মিলনমেলা',
+            'বিমানবন্দরে প্রবাসীদের জন্য আলাদা সেবা ডেস্ক',
+            'দূতাবাসে অনলাইনে মিলবে পাসপোর্ট সেবা',
         ],
     ];
 
@@ -383,7 +397,7 @@ class DemoContent
         $demo = new self;
         $next = [];
 
-        $result = collect($pages)->map(function ($p, $i) use ($demo, $date, &$next) {
+        return collect($pages)->map(function ($p, $i) use ($demo, $date, &$next) {
             [$label, $layout, $categories] = $p;
 
             $regions = collect(self::EPAPER_LAYOUTS[$layout])->map(function ($box, $n) use ($demo, $categories, $date, &$next) {
@@ -407,16 +421,6 @@ class DemoContent
 
             return ['number' => $i + 1, 'label' => $label, 'image' => null, 'regions' => $regions];
         })->all();
-
-        // Small "inside" boxes beside the name on the front page
-        $result[0]['teasers'] = collect([6, 5])->map(fn ($i) => [
-            'label' => $result[$i]['label'],
-            'page' => $i + 1,
-            'title' => $result[$i]['regions'][0]['article']['title'],
-            'image' => $result[$i]['regions'][0]['article']['image'],
-        ])->all();
-
-        return $result;
     }
 
     /** News list for a category page. */
@@ -457,7 +461,6 @@ class DemoContent
             'trending' => ['শীত', 'ডেঙ্গু', 'স্বর্ণের দাম', 'বিদ্যুৎ', 'রপ্তানি', 'ক্রিকেট', 'নির্বাচন', 'শিক্ষা'],
             'lead' => [
                 'main' => $this->item('national', 0),
-                'headlines' => [$this->item('country', 1), $this->item('health', 1), $this->item('international', 4)],
                 'cards' => [
                     $this->item('country', 0), $this->item('national', 4), $this->item('economy', 0),
                     $this->item('international', 3), $this->item('international', 6), $this->item('international', 1),
@@ -466,21 +469,19 @@ class DemoContent
             'slider' => $this->many('national', 4, 1),
             'latest' => $this->mix(10),
             'popular' => $this->mix(10, 3),
-            'national' => $this->many('national', 7),
-            'international' => $this->many('international', 8, 0, true),
+            'national' => $this->many('national', 5, 1),
+            'international' => $this->many('international', 7),
             'politics' => $this->many('politics', 5),
             'country' => $this->many('country', 6),
-            'economy' => $this->many('economy', 7),
+            'economy' => $this->many('economy', 5),
             'sports' => $this->many('sports', 7),
             'religion' => $this->many('religion', 5),
             'entertainment' => $this->many('entertainment', 7),
-            'videos' => $this->many('national', 6, 2),
-            'quad' => [
-                ['title' => 'শিক্ষাঙ্গন', 'url' => route('category.show', 'education'), 'items' => $this->many('education', 4)],
-                ['title' => 'স্বাস্থ্য', 'url' => route('category.show', 'health'), 'items' => $this->many('health', 4)],
-                ['title' => 'বিজ্ঞান ও প্রযুক্তি', 'url' => route('category.show', 'tech'), 'items' => $this->many('tech', 4)],
-                ['title' => 'প্রবাস', 'url' => route('category.show', 'probash'), 'items' => $this->many('probash', 4)],
-            ],
+            'videos' => $this->many('national', 5, 3),
+            'education' => $this->many('education', 7),
+            'health' => $this->many('health', 5),
+            'tech' => $this->many('tech', 7),
+            'probash' => $this->many('probash', 5),
         ];
     }
 

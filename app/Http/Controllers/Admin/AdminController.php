@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Support\AdminDemo;
 use App\Support\Bangla;
 use App\Support\DemoContent;
+use App\Support\EpaperDateline;
 use App\Support\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -166,7 +167,8 @@ class AdminController extends Controller
             'mode' => 'auto',
             'date' => $date->toDateString(),
             'dateLabel' => Bangla::longDate($date),
-            'pages' => DemoContent::epaper($date),
+            'pages' => $pages = DemoContent::epaper($date),
+            'dateline' => EpaperDateline::for($date, count($pages)),
             'editions' => collect(range(0, 6))->map(fn ($d) => [
                 'date' => now()->subDays($d)->toDateString(),
                 'label' => Bangla::longDate(now()->subDays($d)),
