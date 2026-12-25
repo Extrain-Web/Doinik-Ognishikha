@@ -1,132 +1,137 @@
 import { useState } from 'react';
+import { Link, useForm } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
-import { Button, Card, DemoForm, Field, Input, PageHeader, Textarea } from '../../Components/Admin/UI';
-import { GlobeIcon, ImageIcon, MailIcon, MenuIcon, SettingsIcon, TagIcon } from '../../Components/Admin/AdminIcons';
+import ImageField from '../../Components/Admin/ImageField';
+import { Button, Card, Field, Input, PageHeader, Select, Textarea } from '../../Components/Admin/UI';
+import { GlobeIcon, ImageIcon, MailIcon, PaperIcon, SettingsIcon, TagIcon } from '../../Components/Admin/AdminIcons';
 
 const TABS = [
     ['general', 'সাধারণ', SettingsIcon],
     ['brand', 'লোগো ও রং', ImageIcon],
     ['contact', 'যোগাযোগ', MailIcon],
     ['social', 'সোশ্যাল মিডিয়া', GlobeIcon],
-    ['menu', 'মেনু', MenuIcon],
+    ['epaper', 'ই-পেপারের মাথা', PaperIcon],
     ['seo', 'SEO ও অ্যানালিটিক্স', TagIcon],
 ];
 
-const SOCIAL = { facebook: 'ফেসবুক', x: 'এক্স (টুইটার)', linkedin: 'লিংকডইন', instagram: 'ইনস্টাগ্রাম', youtube: 'ইউটিউব' };
+const SOCIAL = { facebook: 'ফেসবুক', x: 'এক্স (টুইটার)', linkedin: 'লিংকডইন', instagram: 'ইনস্টাগ্রাম', youtube: 'ইউটিউব', whatsapp: 'হোয়াটসঅ্যাপ', telegram: 'টেলিগ্রাম', tiktok: 'টিকটক' };
 
-function ImagePicker({ label, src, hint, dark }) {
-    const [url, setUrl] = useState(src);
-    return (
-        <Field label={label} hint={hint}>
-            <label className={`flex h-28 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 p-3 hover:border-brand ${dark ? 'bg-slate-900' : 'bg-slate-50'}`}>
-                {url ? <img src={url} alt="" className="max-h-full max-w-full object-contain" /> : <span className={`text-sm ${dark ? 'text-slate-400' : 'text-slate-500'}`}>ছবি বাছাই করুন (না দিলে লেখা দিয়ে নাম দেখাবে)</span>}
-                <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && setUrl(URL.createObjectURL(e.target.files[0]))} />
-            </label>
-        </Field>
-    );
-}
+/** Inputs need text: null and the "#" placeholder of unset links become ''. */
+const texts = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v === null || v === '#' ? '' : v]));
 
 export default function Settings({ settings: s }) {
     const [tab, setTab] = useState('general');
-    const [color, setColor] = useState(s.theme?.primary ?? '#c4161c');
+    const form = useForm({
+        name: s.name ?? '', tagline: s.tagline ?? '', copyright: s.copyright ?? '', logo: s.logo ?? '', logo_footer: s.logo_footer ?? '', favicon: s.favicon ?? '',
+        theme: { primary: s.theme?.primary ?? '#c4161c' }, contact: texts(s.contact), social: texts(s.social), seo: texts(s.seo), epaper: texts(s.epaper),
+    });
+    const { data: d, setData, errors } = form;
+    const get = (key) => key.split('.').reduce((o, k) => o?.[k], d) ?? '';
+    const field = (key, label, { hint, className, rows, ...props } = {}) => (
+        <Field label={label} hint={hint} className={className} error={errors[key]}>
+            {rows ? <Textarea rows={rows} value={get(key)} onChange={(e) => setData(key, e.target.value)} {...props} /> : <Input value={get(key)} onChange={(e) => setData(key, e.target.value)} {...props} />}
+        </Field>
+    );
+    const image = (key, label, hint, dark = false) => (
+        <Field as="div" label={label} hint={hint}><ImageField value={get(key)} onChange={(v) => setData(key, v)} error={errors[key]} box="h-28" fit="object-contain p-2" dark={dark} empty="ছবি বাছাই করুন" /></Field>
+    );
+    const open = (k) => {
+        form.clearErrors();
+        setTab(k);
+    };
+    const save = (e) => {
+        e.preventDefault();
+        form.transform((x) => ({ ...x, tab }));
+        form.put('/admin/settings', { preserveScroll: true });
+    };
 
     return (
         <AdminLayout title="সেটিংস">
-            <PageHeader title="সাইট সেটিংস" subtitle="এখানের তথ্য বদলালে পুরো সাইটে বদলে যাবে, কোড ছুঁতে হবে না" />
+            <PageHeader title="সাইট সেটিংস" subtitle="এখানের তথ্য বদলালে পুরো সাইটে বদলে যায়" />
             <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-                <Card bodyClass="p-2">
+                <Card bodyClass="p-2" className="self-start">
                     <nav className="flex gap-1 overflow-x-auto lg:flex-col">
                         {TABS.map(([k, l, Icon]) => (
-                            <button key={k} onClick={() => setTab(k)} className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold ${tab === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
-                                <Icon size={16} /> {l}
-                            </button>
+                            <button key={k} onClick={() => open(k)} className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold ${tab === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}><Icon size={16} /> {l}</button>
                         ))}
                     </nav>
+                    <p className="p-3 text-xs text-slate-500">হেডারের মেনু বদলাতে <Link href="/admin/categories" className="text-brand underline">ক্যাটাগরি</Link> পাতায় যান।</p>
                 </Card>
 
                 <Card title={TABS.find(([k]) => k === tab)[1]}>
-                    <DemoForm>
-                        {(processing) => (
-                            <div className="space-y-5">
-                                {tab === 'general' && (
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        <Field label="সাইটের নাম"><Input defaultValue={s.name} /></Field>
-                                        <Field label="স্লোগান"><Input defaultValue={s.tagline} /></Field>
-                                        <Field label="কপিরাইট লেখা" hint=":year আর :name নিজে থেকে বসে" className="md:col-span-2"><Input defaultValue={s.copyright} /></Field>
-                                    </div>
-                                )}
-                                {tab === 'brand' && (
-                                    <>
-                                        <div className="grid gap-4 md:grid-cols-3">
-                                            <ImagePicker label="প্রধান লোগো" src={s.logo} hint="হেডারে, সাদা ব্যাকগ্রাউন্ডে" />
-                                            <ImagePicker label="ফুটারের লোগো" src={s.logo_footer} hint="গাঢ় ব্যাকগ্রাউন্ডে" dark />
-                                            <ImagePicker label="ফেভিকন" src={s.favicon} hint="ব্রাউজার ট্যাবের ছোট আইকন" />
-                                        </div>
-                                        <div className="grid gap-4 md:grid-cols-2">
-                                            <Field label="ব্র্যান্ডের রং">
-                                                <div className="flex items-center gap-3">
-                                                    <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-slate-300" />
-                                                    <Input value={color} onChange={(e) => setColor(e.target.value)} className="max-w-[140px] font-mono" />
-                                                </div>
-                                            </Field>
-                                            <Field label="প্রিভিউ">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="rounded-full px-4 py-1.5 text-sm text-white" style={{ background: color }}>ট্রেন্ডিং</span>
-                                                    <span className="font-heading text-xl font-bold" style={{ color }}>{s.name}</span>
-                                                </div>
-                                            </Field>
-                                        </div>
-                                    </>
-                                )}
-                                {tab === 'contact' && (
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        <Field label="সম্পাদক"><Input defaultValue={s.contact?.editor} /></Field>
-                                        <Field label="প্রকাশক"><Input defaultValue={s.contact?.publisher} /></Field>
-                                        <Field label="ঠিকানা" className="md:col-span-2"><Textarea rows={2} defaultValue={s.contact?.address} /></Field>
-                                        <Field label="ফোন"><Input defaultValue={s.contact?.phone} /></Field>
-                                        <Field label="ইমেইল"><Input defaultValue={s.contact?.email} /></Field>
-                                        <Field label="বিজ্ঞাপন বিভাগের ফোন"><Input defaultValue={s.contact?.ad_phone} /></Field>
-                                        <Field label="বিজ্ঞাপন বিভাগের ইমেইল"><Input defaultValue={s.contact?.ad_email} /></Field>
-                                    </div>
-                                )}
-                                {tab === 'social' && (
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        {Object.entries(SOCIAL).map(([k, l]) => (
-                                            <Field key={k} label={l} hint={!s.social?.[k] || s.social[k] === '#' ? 'এখনো যোগ করা হয়নি' : undefined}>
-                                                <Input defaultValue={s.social?.[k] === '#' ? '' : s.social?.[k]} placeholder={`https://${k === 'x' ? 'x' : k}.com/...`} />
-                                            </Field>
-                                        ))}
-                                    </div>
-                                )}
-                                {tab === 'menu' && (
-                                    <div>
-                                        <p className="mb-3 text-sm text-slate-500">হেডারের মেনু, টেনে ক্রম বদলান। ক্যাটাগরি পেজ থেকেও মেনুতে যোগ বা বাদ দেওয়া যায়।</p>
-                                        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                                            {(s.menu ?? []).map((m) => (
-                                                <li key={m.label} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                                                    <span className="cursor-grab text-slate-400">⋮⋮</span>
-                                                    <span className="font-semibold">{m.label}</span>
-                                                    <span className="text-xs text-slate-400">{m.url ?? ''}</span>
-                                                    {m.children && <span className="ml-auto text-xs text-slate-500">{m.children.length}টি সাব-মেনু</span>}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )}
-                                {tab === 'seo' && (
-                                    <div className="grid gap-4">
-                                        <Field label="মেটা বিবরণ" hint="গুগল সার্চে সাইটের নামের নিচে দেখায়"><Textarea rows={3} defaultValue={s.tagline} /></Field>
-                                        <Field label="Google Analytics আইডি" hint="যেমন G-XXXXXXX • যোগ করলে আসল ভিজিটরের হিসাব পাওয়া যাবে"><Input placeholder="G-" /></Field>
-                                        <Field label="Facebook Pixel আইডি"><Input /></Field>
-                                        <Field label="Google Search Console যাচাই কোড"><Input /></Field>
-                                    </div>
-                                )}
-                                <div className="flex justify-end border-t border-slate-100 pt-4">
-                                    <Button disabled={processing}>সেভ করুন</Button>
-                                </div>
+                    <form onSubmit={save} className="space-y-5">
+                        {tab === 'general' && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {field('name', 'সাইটের নাম')}
+                                {field('tagline', 'স্লোগান')}
+                                {field('copyright', 'কপিরাইট লেখা', { hint: ':year আর :name নিজে থেকে বসে', className: 'md:col-span-2' })}
                             </div>
                         )}
-                    </DemoForm>
+                        {tab === 'brand' && (
+                            <>
+                                <div className="grid gap-5 md:grid-cols-3">
+                                    {image('logo', 'প্রধান লোগো', 'হেডারে। না দিলে লেখা দিয়ে নাম দেখাবে')}
+                                    {image('logo_footer', 'ফুটারের লোগো', 'গাঢ় ব্যাকগ্রাউন্ডে, নিউজ কার্ডেও', true)}
+                                    {image('favicon', 'ফেভিকন', 'ব্রাউজার ট্যাবের ছোট আইকন')}
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <Field as="div" label="ব্র্যান্ডের রং" error={errors['theme.primary']}>
+                                        <div className="flex items-center gap-3">
+                                            <input type="color" aria-label="রং বাছাই" value={/^#[0-9a-f]{6}$/i.test(d.theme.primary) ? d.theme.primary : '#000000'} onChange={(e) => setData('theme.primary', e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-slate-300" />
+                                            <Input aria-label="রঙের কোড" value={d.theme.primary} onChange={(e) => setData('theme.primary', e.target.value)} className="max-w-[140px] font-mono" />
+                                        </div>
+                                    </Field>
+                                    <Field as="div" label="প্রিভিউ">
+                                        <div className="flex items-center gap-3">
+                                            <span className="rounded-full px-4 py-1.5 text-sm text-white" style={{ background: d.theme.primary }}>ট্রেন্ডিং</span>
+                                            <span className="font-heading text-xl font-bold" style={{ color: d.theme.primary }}>{d.name}</span>
+                                        </div>
+                                    </Field>
+                                </div>
+                            </>
+                        )}
+                        {tab === 'contact' && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {field('contact.editor', 'সম্পাদক')}
+                                {field('contact.publisher', 'প্রকাশক')}
+                                {field('contact.address', 'ঠিকানা', { rows: 2, className: 'md:col-span-2' })}
+                                {field('contact.phone', 'ফোন')}
+                                {field('contact.email', 'ইমেইল')}
+                                {field('contact.ad_phone', 'বিজ্ঞাপন বিভাগের ফোন')}
+                                {field('contact.ad_email', 'বিজ্ঞাপন বিভাগের ইমেইল')}
+                            </div>
+                        )}
+                        {tab === 'social' && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {Object.keys(d.social).map((k) => <div key={k}>{field(`social.${k}`, SOCIAL[k] ?? k, { placeholder: 'https://...', hint: d.social[k] ? undefined : 'এখনো যোগ করা হয়নি' })}</div>)}
+                            </div>
+                        )}
+                        {tab === 'epaper' && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {image('epaper.logo', 'ই-পেপারের লোগো', 'প্রথম পাতার উপরে আর পাতার হালকা জলছাপে')}
+                                <div className="space-y-4">
+                                    {field('epaper.city', 'শহর')}
+                                    {field('epaper.price', 'দাম', { placeholder: 'যেমন: ৫ টাকা' })}
+                                </div>
+                                {field('epaper.registration', 'রেজিস্ট্রেশন নম্বর')}
+                                {field('epaper.website', 'ওয়েবসাইট')}
+                                <Field label="হিজরি তারিখ ঠিক করা" hint="চাঁদ দেখার কারণে এক-দুই দিন আগে-পরে হলে" error={errors['epaper.hijri_offset']}>
+                                    <Select value={String(get('epaper.hijri_offset') || 0)} onChange={(e) => setData('epaper.hijri_offset', Number(e.target.value))}>
+                                        <option value="-2">২ দিন কম</option><option value="-1">১ দিন কম</option><option value="0">যা আছে তাই</option><option value="1">১ দিন বেশি</option><option value="2">২ দিন বেশি</option>
+                                    </Select>
+                                </Field>
+                            </div>
+                        )}
+                        {tab === 'seo' && (
+                            <div className="grid gap-4">
+                                {field('seo.description', 'মেটা বিবরণ', { rows: 3, hint: 'গুগল সার্চে সাইটের নামের নিচে দেখায়। খালি রাখলে স্লোগান।' })}
+                                {field('seo.google_analytics', 'Google Analytics আইডি', { placeholder: 'G-XXXXXXX', hint: 'প্যানেলের নিজের হিসাব এটা ছাড়াই চলে; চাইলে গুগলেরটাও যোগ করুন' })}
+                                {field('seo.facebook_pixel', 'Facebook Pixel আইডি', { placeholder: 'শুধু সংখ্যা' })}
+                                {field('seo.google_verification', 'Google Search Console যাচাই কোড', { hint: 'content="..." এর ভেতরের কোডটুকু' })}
+                            </div>
+                        )}
+                        <div className="flex justify-end border-t border-slate-100 pt-4"><Button disabled={form.processing}>সেভ করুন</Button></div>
+                    </form>
                 </Card>
             </div>
         </AdminLayout>

@@ -2,127 +2,112 @@ import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import EpaperPage from '../../Components/EpaperPage';
-import { Badge, Button, Card, PageHeader, Select } from '../../Components/Admin/UI';
-import { CheckIcon, EyeIcon, UploadIcon } from '../../Components/Admin/AdminIcons';
+import EpaperUpload from '../../Components/Admin/EpaperUpload';
+import { Badge, Button, Card, Empty, Input, PageHeader } from '../../Components/Admin/UI';
+import { CheckIcon, EyeIcon } from '../../Components/Admin/AdminIcons';
 import { bn } from '../../utils';
 
 const MODES = [
-    ['auto', 'অটোমেটিক', 'প্রতিদিনের প্রকাশিত খবর দিয়ে নিজে থেকেই পাতা সাজানো হয়। কিছু আপলোড করতে হয় না।'],
-    ['upload', 'আপলোড', 'ছাপা পত্রিকার পাতার ছবি বা PDF আপলোড করুন, তারপর পাতার উপর খবরের জায়গা চিহ্নিত করুন।'],
+    ['upload', 'ছাপা পত্রিকা আপলোড', 'ছাপার পাতার ছবি দিন, খবরের জায়গা চিহ্নিত করুন, তারপর প্রকাশ করুন।'],
+    ['auto', 'অটোমেটিক', 'প্রকাশিত খবর দিয়ে নিজে থেকেই পাতা সাজে। যেকোনো জায়গার খবর নিজে বদলাতে পারেন।'],
 ];
 
-export default function Epaper({ mode: initialMode, date, dateLabel, dateline, pages, editions }) {
-    const { site } = usePage().props;
-    const [mode, setMode] = useState(initialMode);
-    const [current, setCurrent] = useState(0);
-    const [region, setRegion] = useState(0);
-    const page = pages[current];
-    const save = () => router.post('/admin/demo-save', {}, { preserveScroll: true });
+export default function Epaper(props) {
+    const { mode, date, minDate, maxDate, dateLabel } = props;
+    const open = (more) => router.get('/admin/epaper', { mode, date, ...more });
 
     return (
         <AdminLayout title="ই-পেপার">
             <PageHeader title="ই-পেপার" subtitle={dateLabel}>
-                <a href="/epaper" target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-slate-400"><EyeIcon size={16} /> সাইটে দেখুন</a>
-                <Button onClick={save}>প্রকাশ করুন</Button>
+                <input key={date} type="date" defaultValue={date} min={minDate} max={maxDate} onChange={(e) => e.target.value && open({ date: e.target.value })} aria-label="তারিখ" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                {mode === 'auto' && <a href={`/epaper?date=${date}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-slate-400"><EyeIcon size={16} /> সাইটে দেখুন</a>}
             </PageHeader>
 
-            {/* Mode */}
             <div className="mb-5 grid gap-3 md:grid-cols-2">
-                {MODES.map(([key, label, text]) => (
-                    <button
-                        key={key}
-                        onClick={() => setMode(key)}
-                        className={`flex items-start gap-3 rounded-xl border-2 bg-white p-4 text-left transition ${mode === key ? 'border-brand' : 'border-slate-200 hover:border-slate-300'}`}
-                    >
-                        <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${mode === key ? 'border-brand bg-brand text-white' : 'border-slate-300'}`}>
-                            {mode === key && <CheckIcon size={12} strokeWidth={3} />}
-                        </span>
-                        <span>
-                            <span className="block font-bold">{label}</span>
-                            <span className="mt-0.5 block text-sm text-slate-500">{text}</span>
-                        </span>
+                {MODES.map(([key, name, text]) => (
+                    <button key={key} type="button" onClick={() => key !== mode && open({ mode: key })} aria-pressed={key === mode} className={`flex items-start gap-3 rounded-xl border-2 bg-white p-4 text-left ${key === mode ? 'border-brand' : 'border-slate-200 hover:border-slate-300'}`}>
+                        <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${key === mode ? 'bg-brand text-white' : 'border-2 border-slate-300'}`}>{key === mode && <CheckIcon size={12} strokeWidth={3} />}</span>
+                        <span><b>{name}</b><span className="mt-0.5 block text-sm text-slate-500">{text}</span></span>
                     </button>
                 ))}
             </div>
 
-            {mode === 'upload' && (
-                <label className="mb-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white py-10 text-center hover:border-brand">
-                    <span className="grid h-12 w-12 place-items-center rounded-full bg-red-50 text-brand"><UploadIcon size={22} /></span>
-                    <span className="font-semibold">পাতার ছবি বা পুরো PDF এখানে টেনে আনুন</span>
-                    <span className="text-sm text-slate-500">JPG, PNG বা PDF • প্রতিটি পাতা আলাদা ছবি হলে ক্রম অনুযায়ী নাম দিন (১.jpg, ২.jpg...)</span>
-                    <input type="file" multiple accept="image/*,application/pdf" className="sr-only" onChange={save} />
-                </label>
+            {mode === 'upload' ? <EpaperUpload key={date} {...props} /> : <Automatic key={date} {...props} />}
+        </AdminLayout>
+    );
+}
+
+function Automatic({ date, maxDate, dateLabel, dateline, pages, picks, choices, editions }) {
+    const { site } = usePage().props;
+    const [current, setCurrent] = useState(0);
+    const [region, setRegion] = useState(0);
+    const [q, setQ] = useState('');
+    const page = pages[Math.min(current, pages.length - 1)];
+    const at = page ? Math.min(region, page.regions.length - 1) : 0;
+    const picked = (i) => picks.includes(`${page.slot}-${i}`);
+    const open = (d) => router.get('/admin/epaper', { mode: 'auto', date: d });
+    const save = (post_id) => router.post('/admin/epaper/pick', { date, page: page.slot, region: at, post_id }, { preserveScroll: true, onSuccess: () => setQ('') });
+    const found = choices.filter((c) => c.title.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 30);
+
+    return (
+        <>
+            {!page ? <Card><Empty>এই দিনে ই-পেপার বানানোর মতো যথেষ্ট খবর নেই। কমপক্ষে প্রথম পাতা ভরার মতো খবর প্রকাশ হলে নিজে থেকে তৈরি হবে।</Empty></Card> : (
+                <div className="grid gap-5 xl:grid-cols-[150px_minmax(0,1fr)_360px]">
+                    <Card title="পাতা" bodyClass="p-2">
+                        <div className="thin-scrollbar flex gap-2 overflow-x-auto xl:max-h-[760px] xl:flex-col xl:overflow-y-auto">
+                            {pages.map((p, i) => (
+                                <button key={p.slot} onClick={() => { setCurrent(i); setRegion(0); }} className={`relative w-24 shrink-0 overflow-hidden rounded-md border-2 xl:w-full ${p === page ? 'border-brand' : 'border-slate-200 hover:border-slate-300'}`}>
+                                    <EpaperPage page={p} site={site} dateline={dateline} dateLabel={dateLabel} className="block w-full" />
+                                    <span className={`absolute left-0 top-0 px-1.5 text-xs font-bold text-white ${p === page ? 'bg-brand' : 'bg-slate-700'}`}>{bn(p.number)}</span>
+                                    <span className="block truncate border-t border-slate-200 bg-white px-1 py-0.5 text-[11px]">{p.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </Card>
+
+                    <Card title={`পৃষ্ঠা ${bn(page.number)}: ${page.label}`} action={<span className="text-xs text-slate-500">খবরের উপর ক্লিক করে বাছাই করুন</span>} bodyClass="bg-slate-100 p-4">
+                        <EpaperPage page={page} site={site} dateline={dateline} dateLabel={dateLabel} selected={at} onSelect={setRegion} className="mx-auto block w-full max-w-[620px] bg-white shadow" />
+                    </Card>
+
+                    <div className="space-y-5">
+                        <Card title="এই পাতার খবর" bodyClass="p-0">
+                            <ul className="thin-scrollbar max-h-[320px] divide-y divide-slate-100 overflow-y-auto">
+                                {page.regions.map((r, i) => (
+                                    <li key={i}>
+                                        <button onClick={() => setRegion(i)} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left text-sm ${i === at ? 'bg-red-50/60' : 'hover:bg-slate-50'}`}>
+                                            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${i === at ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600'}`}>{bn(i + 1)}</span>
+                                            <span className="line-clamp-2 flex-1">{r.article.title}</span>
+                                            {picked(i) && <Badge tone="blue">নিজে বসানো</Badge>}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                        <Card title={`${bn(at + 1)} নম্বর জায়গায় অন্য খবর বসান`}>
+                            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="শিরোনাম দিয়ে খুঁজুন" aria-label="খবর খুঁজুন" />
+                            <ul className="thin-scrollbar mt-2 max-h-[300px] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+                                {found.map((c) => (
+                                    <li key={c.id}><button onClick={() => save(c.id)} disabled={c.id === page.regions[at].article.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-400">{c.title}</button></li>
+                                ))}
+                                {found.length === 0 && <li className="px-3 py-4 text-center text-sm text-slate-500">পাওয়া যায়নি।</li>}
+                            </ul>
+                            {picked(at) && <Button className="mt-3 w-full" variant="light" onClick={() => save(null)}>আবার অটোমেটিক করুন</Button>}
+                        </Card>
+                    </div>
+                </div>
             )}
 
-            <div className="grid gap-5 xl:grid-cols-[150px_minmax(0,1fr)_360px]">
-                {/* Pages */}
-                <Card title="পাতা" bodyClass="p-2">
-                    <div className="thin-scrollbar flex gap-2 overflow-x-auto xl:max-h-[760px] xl:flex-col xl:overflow-y-auto">
-                        {pages.map((p, i) => (
-                            <button key={p.number} onClick={() => { setCurrent(i); setRegion(0); }} className={`relative w-24 shrink-0 overflow-hidden rounded-md border-2 xl:w-full ${i === current ? 'border-brand' : 'border-slate-200 hover:border-slate-300'}`}>
-                                <EpaperPage page={p} site={site} dateline={dateline} dateLabel={dateLabel} className="block w-full" />
-                                <span className={`absolute left-0 top-0 px-1.5 text-xs font-bold text-white ${i === current ? 'bg-brand' : 'bg-slate-700'}`}>{bn(p.number)}</span>
-                                <span className="block truncate border-t border-slate-200 bg-white px-1 py-0.5 text-[11px]">{p.label}</span>
-                            </button>
-                        ))}
-                    </div>
-                </Card>
-
-                {/* Page with regions */}
-                <Card title={`পৃষ্ঠা ${bn(page.number)}: ${page.label}`} action={<span className="text-xs text-slate-500">খবরের অংশে ক্লিক করে বাছাই করুন</span>} bodyClass="bg-slate-100 p-4">
-                    <EpaperPage
-                        page={page}
-                       
-                        site={site} dateline={dateline}
-                        dateLabel={dateLabel}
-                        selected={region}
-                        onSelect={setRegion}
-                        className="mx-auto block w-full max-w-[620px] bg-white shadow"
-                    />
-                </Card>
-
-                {/* Regions → articles */}
-                <div className="space-y-5">
-                    <Card title="খবরের অংশ" bodyClass="p-0">
-                        <ul className="divide-y divide-slate-100">
-                            {page.regions.map((r, i) => (
-                                <li key={i}>
-                                    <button onClick={() => setRegion(i)} className={`flex w-full items-start gap-3 px-4 py-3 text-left text-sm ${i === region ? 'bg-red-50/60' : 'hover:bg-slate-50'}`}>
-                                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${i === region ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600'}`}>{bn(i + 1)}</span>
-                                        <span className="line-clamp-2">{r.article.title}</span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </Card>
-                    <Card title={`অংশ ${bn(region + 1)}: কোন খবর`}>
-                        <Select key={`${current}-${region}`} defaultValue={page.regions[region].article.id}>
-                            {pages.flatMap((p) => p.regions).map((r) => <option key={r.article.id} value={r.article.id}>{r.article.title}</option>)}
-                        </Select>
-                        <p className="mt-2 text-xs text-slate-500">
-                            {mode === 'auto' ? 'অটো মোডে খবর নিজে থেকে বসে, চাইলে এখান থেকে বদলাতে পারেন।' : 'আপলোড মোডে পাতার উপর মাউস দিয়ে টেনে নতুন অংশ আঁকুন, তারপর খবর বাছাই করুন।'}
-                        </p>
-                        <Button className="mt-3 w-full" variant="dark" onClick={save}>সেভ করুন</Button>
-                    </Card>
-                </div>
-            </div>
-
-            <Card className="mt-5" title="আগের সংস্করণ" bodyClass="p-0">
-                <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-5 py-2.5">তারিখ</th><th>পাতা</th><th>ধরন</th><th>অবস্থা</th><th className="px-5 text-right">দেখুন</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">
-                        {editions.map((e, i) => (
-                            <tr key={e.date}>
-                                <td className="px-5 py-2.5 font-medium">{e.label}</td>
-                                <td>{bn(e.pages)}টি</td>
-                                <td>{e.type}</td>
-                                <td>{i === 0 ? <Badge tone="green">আজকের</Badge> : <Badge>প্রকাশিত</Badge>}</td>
-                                <td className="px-5 text-right"><a href={`/epaper?date=${e.date}`} target="_blank" rel="noopener" className="text-brand hover:underline">খুলুন</a></td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <Card className="mt-5" title="শেষ কয়েক দিনের সংস্করণ" bodyClass="p-0">
+                <ul className="divide-y divide-slate-100 text-sm">
+                    {editions.map((e) => (
+                        <li key={e.date} className="flex items-center gap-4 px-5 py-2.5">
+                            <span className="flex-1 font-medium">{e.label} {e.date === maxDate && <Badge tone="green">আজকের</Badge>}</span>
+                            <button onClick={() => open(e.date)} className="text-slate-600 hover:underline">সাজান</button>
+                            <a href={`/epaper?date=${e.date}`} target="_blank" rel="noopener" className="text-brand hover:underline">সাইটে দেখুন</a>
+                        </li>
+                    ))}
+                </ul>
             </Card>
-        </AdminLayout>
+        </>
     );
 }

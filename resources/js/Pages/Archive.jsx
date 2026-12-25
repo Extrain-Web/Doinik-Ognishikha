@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 import PageHeader from '../Components/PageHeader';
 import Ad from '../Components/Ad';
+import DatePick from '../Components/DatePick';
 import { ListRow } from '../Components/News';
 import { LatestTabs } from '../Components/Home/TopSections';
 import { ChevronLeft, ChevronRight } from '../Components/Icons';
@@ -12,7 +13,7 @@ function shift(date, days) {
     return d.toLocaleDateString('en-CA');
 }
 
-export default function Archive({ date, dateLabel, maxDate, items, latest, popular }) {
+export default function Archive({ date, dateLabel, minDate, maxDate, items, latest, popular }) {
     const { site } = usePage().props;
     const go = (d) => router.get('/archive', { date: d });
     const btn = 'flex h-10 items-center gap-1 border border-line bg-white px-3 hover:border-brand hover:text-brand';
@@ -22,17 +23,10 @@ export default function Archive({ date, dateLabel, maxDate, items, latest, popul
             <Head title={`আর্কাইভ: ${dateLabel} | ${site.name}`} />
             <PageHeader title="আর্কাইভ">
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <button onClick={() => go(shift(date, -1))} className={btn}>
+                    <button onClick={() => go(shift(date, -1))} disabled={date <= minDate} className={`${btn} disabled:pointer-events-none disabled:opacity-40`}>
                         <ChevronLeft width={16} height={16} /> আগের দিন
                     </button>
-                    <input
-                        type="date"
-                        value={date}
-                        max={maxDate}
-                        onChange={(e) => e.target.value && go(e.target.value)}
-                        className="h-10 border border-line bg-white px-3 outline-none focus:border-brand"
-                        aria-label="তারিখ বাছুন"
-                    />
+                    <DatePick key={date} date={date} min={minDate} max={maxDate} onPick={go} className="h-10" />
                     <button onClick={() => go(shift(date, 1))} disabled={date >= maxDate} className={`${btn} disabled:pointer-events-none disabled:opacity-40`}>
                         পরের দিন <ChevronRight width={16} height={16} />
                     </button>
@@ -42,6 +36,7 @@ export default function Archive({ date, dateLabel, maxDate, items, latest, popul
             <div className="container-news grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_310px]">
                 <div>
                     <h2 className="border-b-2 border-line pb-2 text-xl font-semibold">{dateLabel}</h2>
+                    {items.length === 0 && <p className="mt-4 bg-card py-12 text-center text-lg text-muted">এই দিনে কোনো খবর প্রকাশিত হয়নি।</p>}
                     <div className="divide-y divide-line">
                         {items.map((item) => (
                             <ListRow key={item.id} item={item} showCategory />

@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContactMessage extends Model
 {
-    protected $fillable = ['name', 'email', 'phone', 'subject', 'message', 'ip'];
+    protected $fillable = ['name', 'email', 'phone', 'subject', 'message', 'ip', 'read_at'];
 }

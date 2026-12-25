@@ -3,8 +3,10 @@ import { Head, router, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 import EpaperClip from '../Components/EpaperClip';
 import EpaperPage from '../Components/EpaperPage';
-import { downloadSvg } from '../Components/epaperDownload';
-import { ChevronLeft, ChevronRight } from '../Components/Icons';
+import { storyParts } from '../Components/Crop';
+import { downloadPages, downloadSvg } from '../Components/epaperDownload';
+import DatePick from '../Components/DatePick';
+import { CheckIcon, ChevronLeft, ChevronRight, DownloadIcon, LinkIcon, MinusIcon, PlusIcon, SocialIcons } from '../Components/Icons';
 import { bn } from '../utils';
 
 function shift(date, days) {
@@ -17,19 +19,65 @@ const FB = 'https://www.facebook.com/sharer/sharer.php?u=';
 const WA = 'https://wa.me/?text=';
 const share = (base, article) => `${base}${encodeURIComponent(article.url)}`;
 
-/** Page and opened story are kept in the address: ?page=2&news=3 */
+/** Page and opened story are kept in the address: ?page=2&news=3, on an uploaded paper ?story=15 */
 function readUrl(pages) {
     const q = new URLSearchParams(window.location.search);
+    const story = Number(q.get('story'));
+    const on = story ? pages.findIndex((p) => p.regions.some((r) => r.article.id === story)) : -1;
+    if (on >= 0) return { page: on + 1, news: pages[on].regions.findIndex((r) => r.article.id === story) };
     const page = Math.max(1, Math.min(pages.length, Number(q.get('page')) || 1));
     const news = Number(q.get('news'));
     return { page, news: news >= 1 && news <= pages[page - 1].regions.length ? news - 1 : null };
 }
 
-export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf }) {
+/** An enlarged page or story is scrolled inside its frame. */
+function Zoom({ width, children }) {
+    if (width <= 100) return children;
+    return <div className="overflow-auto max-h-[85vh]"><div style={{ width: `${width}%` }}>{children}</div></div>;
+}
+
+/** « ১ ২ ৩ » */
+function Pager({ pages, page, onGo }) {
+    const box = 'grid h-9 min-w-9 place-items-center border px-1 text-sm font-semibold disabled:pointer-events-none disabled:opacity-35';
+    const idle = 'border-line bg-white hover:border-brand hover:text-brand';
+    return (
+        <nav aria-label="পাতা নম্বর" className="flex flex-wrap items-center justify-center gap-1">
+            <button onClick={() => onGo(page - 1)} disabled={page === 1} aria-label="আগের পাতা" className={`${box} ${idle}`}><ChevronLeft width={16} height={16} /></button>
+            {pages.map((p, i) => (
+                <button key={p.number} onClick={() => onGo(i + 1)} aria-label={`পৃষ্ঠা ${bn(p.number)}`} aria-current={i + 1 === page ? 'page' : undefined} className={`${box} ${i + 1 === page ? 'border-brand bg-brand text-white' : idle}`}>{bn(p.number)}</button>
+            ))}
+            <button onClick={() => onGo(page + 1)} disabled={page === pages.length} aria-label="পরের পাতা" className={`${box} ${idle}`}><ChevronRight width={16} height={16} /></button>
+        </nav>
+    );
+}
+
+/** A day with too little news, or without an uploaded paper, has no edition. */
+export default function Epaper(props) {
+    const { date, dateLabel, minDate, maxDate, days, pages } = props;
+    if (pages.length) return <Edition key={date} {...props} />;
+    return (
+        <MainLayout>
+            <Head title={`ই-পেপার: ${dateLabel}`} />
+            <div className="container-news py-20 text-center">
+                <h1 className="text-2xl font-bold text-brand">ই-পেপার</h1>
+                <p className="mt-3 text-lg">{dateLabel} তারিখের কোনো সংস্করণ নেই।</p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <DatePick key={date} date={date} min={minDate} max={maxDate} days={days} onPick={(d) => router.get('/epaper', { date: d })} className="h-10" />
+                    {date !== maxDate && <button onClick={() => router.get('/epaper')} className="h-10 bg-brand px-5 text-white hover:bg-brand-dark">সর্বশেষ পত্রিকা</button>}
+                </div>
+            </div>
+        </MainLayout>
+    );
+}
+
+const ZOOMS = [1, 1.5, 2, 3];
+
+function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, preview, days, skipDays, previousDay, nextDay }) {
     const { site } = usePage().props;
     const [{ page, news }, setView] = useState(() => readUrl(pages));
     const [copied, setCopied] = useState(null); // id of the story whose link was copied
-    const [saving, setSaving] = useState(null); // png | pdf
+    const [saving, setSaving] = useState(null); // png | pdf | all
+    const [zoom, setZoom] = useState(1);
     const [failed, setFailed] = useState(false);
     const [narrow, setNarrow] = useState(() => window.innerWidth < 640);
     const thumbs = useRef(null);
@@ -39,17 +87,26 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
     const current = pages[page - 1];
     const total = pages.length;
     const region = news === null ? null : current.regions[news];
+    const parts = scanned && region ? storyParts(pages, region.id) : null;
+    // Days without a paper are skipped when only uploaded ones are shown
+    const before = skipDays ? previousDay : date > minDate && shift(date, -1);
+    const after = skipDays ? nextDay : date < maxDate && shift(date, 1);
 
     /** Opening a story adds a browser history step, so the Back button closes it. */
     const show = useCallback((next, push = false) => {
         setView(next);
         setFailed(false);
+        setZoom(1);
         const url = new URL(window.location.href);
         url.searchParams.set('page', next.page);
-        if (next.news === null) url.searchParams.delete('news');
-        else url.searchParams.set('news', next.news + 1);
+        url.searchParams.delete('news');
+        url.searchParams.delete('story');
+        if (next.news !== null) {
+            if (scanned) url.searchParams.set('story', pages[next.page - 1].regions[next.news].article.id);
+            else url.searchParams.set('news', next.news + 1);
+        }
         window.history[push ? 'pushState' : 'replaceState'](window.history.state, '', url);
-    }, []);
+    }, [pages, scanned]);
 
     const goPage = useCallback((n) => show({ page: Math.max(1, Math.min(total, n)), news: null }), [show, total]);
     const back = useCallback(() => show({ page, news: null }), [show, page]);
@@ -63,7 +120,7 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
     }, [page, news]);
 
     useEffect(() => {
-        const onPop = () => setView(readUrl(pages));
+        const onPop = () => { setView(readUrl(pages)); setZoom(1); };
         const onSize = () => setNarrow(window.innerWidth < 640);
         window.addEventListener('popstate', onPop);
         window.addEventListener('resize', onSize);
@@ -91,6 +148,12 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
         if (el) box.scrollTo({ left: el.offsetLeft - box.offsetLeft - 40, top: el.offsetTop - box.offsetTop - 40 });
     }, [page]);
 
+    // The next page is there at once
+    useEffect(() => {
+        const next = pages[page];
+        if (next?.image) new Image().src = next.image;
+    }, [page, pages]);
+
     const copy = async (a) => {
         try {
             await navigator.clipboard.writeText(a.url);
@@ -105,7 +168,20 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
         setSaving(type);
         setFailed(false);
         try {
-            await downloadSvg(clip.current, `epaper-${date}-page${page}-${region.article.id}`, type);
+            await downloadSvg(clip.current, `epaper-${date}-page${page}-${region.article.id}`, type, scanned ? 1 : undefined);
+        } catch (e) {
+            console.error(e);
+            setFailed(true);
+        } finally {
+            setSaving(null);
+        }
+    };
+
+    const saveAll = async () => {
+        setSaving('all');
+        setFailed(false);
+        try {
+            await downloadPages(pages, `epaper-${date}`);
         } catch (e) {
             console.error(e);
             setFailed(true);
@@ -115,6 +191,7 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
     };
 
     const btn = 'flex h-9 items-center gap-1 border border-line bg-white px-3 text-sm hover:border-brand hover:text-brand disabled:pointer-events-none disabled:opacity-40';
+    const small = 'grid h-[34px] w-9 place-items-center hover:text-brand disabled:pointer-events-none disabled:opacity-35';
     const chip = 'flex h-7 items-center rounded-full px-2.5 text-xs font-semibold text-white hover:bg-white/20';
 
     // Small menu over a story on hover. Narrow stories get only the first two.
@@ -122,7 +199,7 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
         <>
             <button type="button" onClick={() => open(i)} className={`${chip} bg-brand hover:bg-brand-dark`}>পড়ুন</button>
             <button type="button" onClick={() => copy(r.article)} className={chip}>{copied === r.article.id ? 'কপি ✓' : 'লিংক'}</button>
-            {r.w > 250 && (
+            {r.w / (current.w ?? 1200) > 0.21 && (
                 <>
                     <a href={share(FB, r.article)} target="_blank" rel="noopener" className={chip}>ফেসবুক</a>
                     <a href={share(WA, r.article)} target="_blank" rel="noopener" className={chip}>হোয়াটসঅ্যাপ</a>
@@ -136,6 +213,7 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
             <Head title={`ই-পেপার: ${dateLabel} | ${site.name}`} />
 
             <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4">
+                {preview && <p className="mt-3 border-l-4 border-amber-500 bg-amber-50 px-4 py-2 text-sm text-amber-900">এই পত্রিকা এখনো সাইটে আসেনি, শুধু আপনি দেখতে পাচ্ছেন।</p>}
                 {/* Edition bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
                     <div className="flex items-center gap-3">
@@ -143,30 +221,19 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
                         <span className="hidden text-muted sm:inline">{dateLabel}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <button onClick={() => goDate(shift(date, -1))} className={btn}>
-                            <ChevronLeft width={15} height={15} /> আগের দিন
+                        <button onClick={() => goDate(before)} disabled={!before} aria-label="আগের দিন" className={btn}>
+                            <ChevronLeft width={15} height={15} /> <span className="hidden sm:inline">আগের দিন</span>
                         </button>
-                        <input
-                            type="date"
-                            value={date}
-                            max={maxDate}
-                            onChange={(e) => e.target.value && goDate(e.target.value)}
-                            className="h-9 border border-line bg-white px-2 text-sm outline-none focus:border-brand"
-                            aria-label="সংস্করণের তারিখ"
-                        />
-                        <button onClick={() => goDate(shift(date, 1))} disabled={date >= maxDate} className={btn}>
-                            পরের দিন <ChevronRight width={15} height={15} />
+                        <DatePick date={date} min={minDate} max={maxDate} days={days} onPick={goDate} label="সংস্করণের তারিখ" />
+                        <button onClick={() => goDate(after)} disabled={!after} aria-label="পরের দিন" className={btn}>
+                            <span className="hidden sm:inline">পরের দিন</span> <ChevronRight width={15} height={15} />
                         </button>
                         {date !== maxDate && (
                             <button onClick={() => goDate(maxDate)} className={`${btn} border-brand bg-brand text-white hover:text-white`}>
-                                আজকের পত্রিকা
+                                {skipDays ? 'সর্বশেষ পত্রিকা' : 'আজকের পত্রিকা'}
                             </button>
                         )}
-                        {pdf && (
-                            <a href={pdf} target="_blank" rel="noopener" className={`${btn} border-brand text-brand`}>
-                                PDF
-                            </a>
-                        )}
+                        {scanned && <button onClick={saveAll} disabled={!!saving} className={btn}><DownloadIcon width={15} height={15} /> {saving === 'all' ? 'তৈরি হচ্ছে...' : 'পুরো পত্রিকা PDF'}</button>}
                     </div>
                 </div>
 
@@ -179,21 +246,20 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
                             aria-label="পাতা"
                             className="no-scrollbar flex gap-2 overflow-x-auto border border-t-0 border-line bg-card p-2 lg:max-h-[calc(100vh-7.5rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible"
                         >
-                            {pages.map((p) => (
+                            {pages.map((p, i) => (
                                 <button
                                     key={p.number}
-                                    data-page={p.number}
-                                    onClick={() => goPage(p.number)}
-                                    className={`relative w-20 shrink-0 border-2 bg-white transition lg:w-full ${p.number === page ? 'border-brand' : 'border-line hover:border-muted'}`}
-                                    aria-label={`পৃষ্ঠা ${bn(p.number)}: ${p.label}`}
-                                    aria-current={p.number === page ? 'page' : undefined}
+                                    data-page={i + 1}
+                                    onClick={() => goPage(i + 1)}
+                                    className={`relative w-20 shrink-0 border-2 bg-white transition lg:w-full ${i + 1 === page ? 'border-brand' : 'border-line hover:border-muted'}`}
+                                    aria-label={`পৃষ্ঠা ${bn(p.number)}${p.label ? `: ${p.label}` : ''}`}
+                                    aria-current={i + 1 === page ? 'page' : undefined}
                                 >
-                                    <EpaperPage page={p} site={site} dateline={dateline} dateLabel={dateLabel} className="block w-full" />
-                                    <span className={`absolute left-0 top-0 px-1.5 text-xs font-bold text-white ${p.number === page ? 'bg-brand' : 'bg-ink/70'}`}>
-                                        {bn(p.number)}
-                                    </span>
-                                    <span className={`block truncate border-t border-line px-1 py-0.5 text-[11px] ${p.number === page ? 'text-brand' : 'text-muted'}`}>
-                                        {p.label}
+                                    {scanned
+                                        ? <img src={p.thumb} alt="" width={p.w} height={p.h} loading="lazy" className="block h-auto w-full" />
+                                        : <EpaperPage page={p} site={site} dateline={dateline} dateLabel={dateLabel} className="block w-full" />}
+                                    <span className={`block truncate border-t border-line px-1 py-1 text-xs ${i + 1 === page ? 'bg-brand font-semibold text-white' : 'text-ink'}`}>
+                                        {bn(p.number)}{p.label ? ` · ${p.label}` : ' নম্বর পাতা'}
                                     </span>
                                 </button>
                             ))}
@@ -201,43 +267,59 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
                     </aside>
 
                     {/* Center: the page, or the clicked story in its place */}
-                    <section ref={center} className="min-w-0">
-                        {region ? (
-                            <div className="sticky top-12 z-20 mb-2 flex flex-wrap items-center gap-2 bg-white py-2">
+                    <section ref={center} className="min-w-0 max-sm:overflow-x-clip">
+                        <div className={`mb-2 flex flex-wrap items-center gap-2 bg-white py-1 ${region ? 'sticky top-12 z-20' : ''}`}>
+                            {region ? (
                                 <button onClick={back} className="flex h-9 items-center gap-1 bg-brand px-3 text-sm font-bold text-white hover:bg-brand-dark">
                                     <ChevronLeft width={15} height={15} /> পাতায় ফিরুন
                                 </button>
-                                <span className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                                    <button onClick={() => save('png')} disabled={!!saving} className={btn}>{saving === 'png' ? 'তৈরি হচ্ছে...' : 'PNG ডাউনলোড'}</button>
-                                    <button onClick={() => save('pdf')} disabled={!!saving} className={btn}>{saving === 'pdf' ? 'তৈরি হচ্ছে...' : 'PDF ডাউনলোড'}</button>
-                                    <button onClick={() => copy(region.article)} className={`${btn} hidden sm:flex`}>{copied === region.article.id ? 'কপি হয়েছে ✓' : 'লিংক কপি'}</button>
-                                    <a href={share(FB, region.article)} target="_blank" rel="noopener" className={`${btn} hidden sm:flex`}>ফেসবুক</a>
-                                    <a href={share(WA, region.article)} target="_blank" rel="noopener" className={`${btn} hidden sm:flex`}>হোয়াটসঅ্যাপ</a>
+                            ) : (
+                                <>
+                                    <span className="text-sm lg:w-44">
+                                        <b>পৃষ্ঠা {bn(current.number)}</b>{current.label && ` · ${current.label}`}
+                                    </span>
+                                    <span className="mx-auto hidden md:block"><Pager pages={pages} page={page} onGo={goPage} /></span>
+                                </>
+                            )}
+                            <span className={`ml-auto flex-wrap items-center gap-2 lg:min-w-44 lg:justify-end ${region ? 'contents sm:flex' : 'flex'}`}>
+                                <span className="flex border max-sm:ml-auto border-line bg-white text-sm" role="group" aria-label="বড় ছোট করুন">
+                                    <button onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])} disabled={zoom === ZOOMS[0]} aria-label="ছোট করুন" className={small}><MinusIcon width={15} height={15} /></button>
+                                    <span aria-live="polite" className="grid w-12 place-items-center border-x border-line text-xs font-semibold">{bn(zoom * 100)}%</span>
+                                    <button onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1])} disabled={zoom === ZOOMS.at(-1)} aria-label="বড় করুন" className={small}><PlusIcon width={15} height={15} /></button>
                                 </span>
-                                {failed && <p role="alert" className="w-full text-sm text-brand">ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>}
-                            </div>
-                        ) : (
-                            <div className="mb-2 flex items-center justify-between text-sm">
-                                <span>
-                                    <b>পৃষ্ঠা {bn(page)}</b> / {bn(total)} · {current.label}
-                                </span>
-                                <span className="hidden text-xs text-muted sm:inline">খবরে ক্লিক করলে বড় হয়ে খুলবে • ← → দিয়ে পাতা বদলান</span>
-                            </div>
-                        )}
+                                {!region && scanned && (
+                                    <a href={current.image} download={`epaper-${date}-page${current.number}.jpg`} title="এই পাতা ডাউনলোড" aria-label="এই পাতা ডাউনলোড" className={btn}><DownloadIcon width={15} height={15} /> <span className="hidden sm:inline">পাতা</span></a>
+                                )}
+                                {region && (
+                                    <>
+                                        <button onClick={() => save('png')} disabled={!!saving} aria-label="ছবি ডাউনলোড" className={btn}><DownloadIcon width={15} height={15} /> {saving === 'png' ? '...' : 'ছবি'}</button>
+                                        <button onClick={() => save('pdf')} disabled={!!saving} aria-label="PDF ডাউনলোড" className={btn}><DownloadIcon width={15} height={15} /> {saving === 'pdf' ? '...' : 'PDF'}</button>
+                                        <button onClick={() => copy(region.article)} title="লিংক কপি" aria-label="লিংক কপি" className={btn}>{copied === region.article.id ? <CheckIcon width={16} height={16} className="text-green-600" /> : <LinkIcon width={16} height={16} />}</button>
+                                        <a href={share(FB, region.article)} target="_blank" rel="noopener" title="ফেসবুকে শেয়ার" aria-label="ফেসবুকে শেয়ার" className={`${btn} text-[#1877f2]`}><SocialIcons.facebook width={17} height={17} /></a>
+                                        <a href={share(WA, region.article)} target="_blank" rel="noopener" title="হোয়াটসঅ্যাপে শেয়ার" aria-label="হোয়াটসঅ্যাপে শেয়ার" className={`${btn} text-[#1da851]`}><SocialIcons.whatsapp width={17} height={17} /></a>
+                                    </>
+                                )}
+                            </span>
+                        </div>
+                        {failed && <p role="alert" className="mb-2 text-sm text-brand">ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>}
                         <div className="relative bg-[#e9e9e9] p-2 sm:px-12 sm:py-4">
                             {region ? (
+                                <Zoom width={Math.max(100 * zoom, narrow && scanned ? 170 * zoom : 0)}>
                                 <EpaperClip
                                     key={`${page}-${news}`}
                                     ref={clip}
+                                    parts={parts}
                                     page={current}
                                     region={region}
                                     site={site}
                                     dateLabel={dateLabel}
                                     narrow={narrow}
-                                    className="mx-auto block h-auto w-full max-w-[1000px] animate-[fade_.25s_ease] shadow-md"
+                                    className={`mx-auto block h-auto w-full animate-[fade_.25s_ease] shadow-md ${zoom > 1 ? '' : 'max-w-[1000px]'}`}
                                 />
+                                </Zoom>
                             ) : (
                                 <>
+                                    <Zoom width={100 * zoom}>
                                     <EpaperPage
                                         key={page}
                                         page={current}
@@ -246,36 +328,29 @@ export default function Epaper({ date, dateLabel, dateline, maxDate, pages, pdf 
                                         dateLabel={dateLabel}
                                         onSelect={open}
                                         actions={actions}
-                                        className="mx-auto block w-full max-w-[1000px] animate-[fade_.25s_ease] bg-white shadow-md"
+                                        className={`mx-auto block w-full animate-[fade_.25s_ease] bg-white shadow-md ${zoom > 1 ? '' : 'max-w-[1000px]'}`}
                                     />
+                                    </Zoom>
                                     {[
                                         { dir: -1, label: 'আগের পাতা', side: 'left-1', Icon: ChevronLeft, off: page === 1 },
                                         { dir: 1, label: 'পরের পাতা', side: 'right-1', Icon: ChevronRight, off: page === total },
                                     ].map(({ dir, label, side, Icon, off }) => (
+                                        // Stays in the middle of the screen while the tall page scrolls
+                                        <div key={dir} className={`absolute inset-y-4 ${side} hidden sm:block`}>
                                         <button
-                                            key={dir}
                                             onClick={() => goPage(page + dir)}
                                             disabled={off}
                                             aria-label={label}
-                                            className={`absolute top-1/2 ${side} hidden h-12 w-9 -translate-y-1/2 items-center justify-center bg-brand text-white shadow hover:bg-brand-dark disabled:opacity-30 sm:flex`}
+                                            className="sticky top-1/2 flex h-14 w-9 items-center justify-center bg-brand text-white shadow hover:bg-brand-dark disabled:hidden"
                                         >
                                             <Icon width={20} height={20} />
                                         </button>
+                                        </div>
                                     ))}
                                 </>
                             )}
                         </div>
-                        {/* Phone page switcher */}
-                        {!region && (
-                            <div className="mt-2 flex items-center justify-between sm:hidden">
-                                <button onClick={() => goPage(page - 1)} disabled={page === 1} className={btn}>
-                                    <ChevronLeft width={15} height={15} /> আগের পাতা
-                                </button>
-                                <button onClick={() => goPage(page + 1)} disabled={page === total} className={btn}>
-                                    পরের পাতা <ChevronRight width={15} height={15} />
-                                </button>
-                            </div>
-                        )}
+                        {!region && <div className="mt-3"><Pager pages={pages} page={page} onGo={goPage} /></div>}
                     </section>
                 </div>
             </div>

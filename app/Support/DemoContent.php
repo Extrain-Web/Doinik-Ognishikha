@@ -2,9 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\Category;
+use Illuminate\Support\Facades\DB;
+
 /**
- * Placeholder news for designing the frontend. All headlines are fictional.
- * Replaced by real database queries once the backend is built.
+ * Sample news written into the database on a new install, so the site is not
+ * empty before the newsroom starts. All headlines are fictional. The posts are
+ * marked `is_demo`; the super admin can delete them all at once in the panel.
  */
 class DemoContent
 {
@@ -123,6 +127,27 @@ class DemoContent
             'বিমানবন্দরে প্রবাসীদের জন্য আলাদা সেবা ডেস্ক',
             'দূতাবাসে অনলাইনে মিলবে পাসপোর্ট সেবা',
         ],
+        'video' => [
+            'ভোরের হাটে শীতের সবজি, দাম নিয়ে কী বলছেন ক্রেতা-বিক্রেতা',
+            'নদীর বুকে ভাসমান বাজার, নৌকাতেই কেনাবেচা',
+            'যেভাবে তৈরি হয় ঐতিহ্যবাহী খেজুরের গুড়',
+            'মেট্রোরেলে একদিন: যাত্রীদের অভিজ্ঞতা',
+            'পাহাড়ে সূর্যোদয় দেখতে পর্যটকদের ভিড়',
+        ],
+        'photo' => [
+            'ছবিতে শীতের সকাল: কুয়াশায় ঢাকা গ্রামবাংলা',
+            'ছবিতে দেখুন সর্ষে ফুলের হলুদ মাঠ',
+            'ছবিতে অতিথি পাখির কলতানে মুখর জলাশয়',
+            'ছবিতে পুরান ঢাকার ঐতিহ্যবাহী স্থাপনা',
+            'ছবিতে জেলেদের জীবন: ভোর থেকে রাত',
+        ],
+        'opinion' => [
+            'নাগরিক সেবা সহজ করতে যা প্রয়োজন',
+            'শিক্ষায় বিনিয়োগ কেন সবচেয়ে লাভজনক',
+            'পরিকল্পিত নগরায়ণ ছাড়া যানজট কমবে না',
+            'কৃষকের ন্যায্যমূল্য নিশ্চিত হবে কীভাবে',
+            'তরুণদের কর্মসংস্থান: সুযোগ ও চ্যালেঞ্জ',
+        ],
     ];
 
     private const EXCERPTS = [
@@ -132,35 +157,32 @@ class DemoContent
         'স্থানীয় বাসিন্দারা জানান, দীর্ঘদিন ধরে তারা এ দাবি জানিয়ে আসছিলেন। অবশেষে উদ্যোগ নেওয়ায় তারা সন্তোষ প্রকাশ করেছেন।',
     ];
 
-    private const KICKERS = ['বিশ্লেষণ', 'বিশেষ প্রতিবেদন', 'সাক্ষাৎকার', 'মতামত'];
-
-    /** Category pages: slug => label, which demo headlines to use, parent slug. */
-    public const CATEGORIES = [
-        'latest' => ['label' => 'সর্বশেষ', 'source' => null],
-        'national' => ['label' => 'জাতীয়', 'source' => 'national'],
-        'politics' => ['label' => 'রাজনীতি', 'source' => 'politics'],
-        'economy' => ['label' => 'অর্থনীতি', 'source' => 'economy'],
-        'international' => ['label' => 'আন্তর্জাতিক', 'source' => 'international'],
-        'country' => ['label' => 'সারাদেশ', 'source' => 'country'],
-        'dhaka' => ['label' => 'ঢাকা', 'source' => 'country', 'parent' => 'country'],
-        'chattogram' => ['label' => 'চট্টগ্রাম', 'source' => 'country', 'parent' => 'country'],
-        'rajshahi' => ['label' => 'রাজশাহী', 'source' => 'country', 'parent' => 'country'],
-        'khulna' => ['label' => 'খুলনা', 'source' => 'country', 'parent' => 'country'],
-        'barishal' => ['label' => 'বরিশাল', 'source' => 'country', 'parent' => 'country'],
-        'sylhet' => ['label' => 'সিলেট', 'source' => 'country', 'parent' => 'country'],
-        'rangpur' => ['label' => 'রংপুর', 'source' => 'country', 'parent' => 'country'],
-        'mymensingh' => ['label' => 'ময়মনসিংহ', 'source' => 'country', 'parent' => 'country'],
-        'sports' => ['label' => 'খেলা', 'source' => 'sports'],
-        'entertainment' => ['label' => 'বিনোদন', 'source' => 'entertainment'],
-        'jobs' => ['label' => 'চাকরি', 'source' => 'jobs'],
-        'religion' => ['label' => 'ইসলাম ও জীবন', 'source' => 'religion'],
-        'education' => ['label' => 'শিক্ষাঙ্গন', 'source' => 'education'],
-        'health' => ['label' => 'স্বাস্থ্য', 'source' => 'health'],
-        'tech' => ['label' => 'বিজ্ঞান ও প্রযুক্তি', 'source' => 'tech'],
-        'probash' => ['label' => 'প্রবাস', 'source' => 'probash'],
-        'video' => ['label' => 'ভিডিও', 'source' => 'national'],
-        'photo' => ['label' => 'ছবি', 'source' => 'country'],
-        'opinion' => ['label' => 'মতামত', 'source' => 'politics'],
+    /** First categories: slug => [label, place in the menu, parent slug]. */
+    private const CATEGORIES = [
+        'national' => ['জাতীয়', 'main'],
+        'politics' => ['রাজনীতি', 'main'],
+        'economy' => ['অর্থনীতি', 'main'],
+        'international' => ['আন্তর্জাতিক', 'main'],
+        'country' => ['সারাদেশ', 'main'],
+        'sports' => ['খেলা', 'main'],
+        'entertainment' => ['বিনোদন', 'main'],
+        'religion' => ['ইসলাম ও জীবন', 'more'],
+        'education' => ['শিক্ষাঙ্গন', 'more'],
+        'health' => ['স্বাস্থ্য', 'more'],
+        'tech' => ['বিজ্ঞান ও প্রযুক্তি', 'more'],
+        'probash' => ['প্রবাস', 'more'],
+        'video' => ['ভিডিও', 'more'],
+        'photo' => ['ছবি', 'more'],
+        'opinion' => ['মতামত', 'more'],
+        'jobs' => ['চাকরি', 'none'],
+        'dhaka' => ['ঢাকা', 'none', 'country'],
+        'chattogram' => ['চট্টগ্রাম', 'none', 'country'],
+        'rajshahi' => ['রাজশাহী', 'none', 'country'],
+        'khulna' => ['খুলনা', 'none', 'country'],
+        'barishal' => ['বরিশাল', 'none', 'country'],
+        'sylhet' => ['সিলেট', 'none', 'country'],
+        'rangpur' => ['রংপুর', 'none', 'country'],
+        'mymensingh' => ['ময়মনসিংহ', 'none', 'country'],
     ];
 
     /** Paragraphs that fit the topic, put before the general ones in BODY. */
@@ -236,294 +258,68 @@ class DemoContent
         'উল্লেখ্য, গত বছরও একই ধরনের একটি উদ্যোগ নেওয়া হয়েছিল। সেখান থেকে পাওয়া অভিজ্ঞতা কাজে লাগিয়ে এবারের পরিকল্পনা সাজানো হয়েছে বলে জানিয়েছে কর্তৃপক্ষ।',
     ];
 
-    public static function home(): array
+    public static function seedCategories(): void
     {
-        return (new self)->build();
+        $position = 0;
+        foreach (self::CATEGORIES as $slug => [$label, $menu]) {
+            $parent = self::CATEGORIES[$slug][2] ?? null;
+            Category::firstOrCreate(['slug' => $slug], [
+                'label' => $label,
+                'menu' => $menu,
+                'position' => $position++,
+                'parent_id' => $parent ? Category::where('slug', $parent)->value('id') : null,
+            ]);
+        }
     }
 
-    /**
-     * Demo ids encode the headline: (category number + 1) * 1000 + index,
-     * so the same story has the same id on every page.
-     */
-    public static function article(int $id): ?array
+    /** Ids keep the form (category number + 1) * 1000 + index, so old demo links still open. */
+    public static function seedPosts(): void
     {
-        $keys = array_keys(self::HEADLINES);
-        $category = $keys[intdiv($id, 1000) - 1] ?? null;
-        if (! $category || $id % 1000 > 200) {
-            return null;
+        if (DB::table('posts')->exists()) {
+            return;
         }
 
-        $demo = new self;
-        $index = $id % 1000;
-        $article = $demo->item($category, $index);
-
-        return [
-            'article' => [
-                ...$article,
-                'author' => 'নিজস্ব প্রতিবেদক',
-                'caption' => 'ছবি: সংগৃহীত',
-                'tags' => [$article['category'], 'বাংলাদেশ', 'সর্বশেষ'],
-                'body' => self::story($category, $index),
-            ],
-            'related' => $demo->many($category, 4, $index + 1),
-            'readMore' => $demo->mix(5, $index + 2),
-            'latest' => $demo->mix(10),
-            'popular' => $demo->mix(10, 3),
-        ];
+        $categories = Category::pluck('id', 'slug');
+        $labels = Category::pluck('label', 'slug');
+        $divisions = ['dhaka', 'chattogram', 'rajshahi', 'khulna', 'barishal', 'sylhet', 'rangpur', 'mymensingh'];
+        $rows = [];
+        foreach (array_keys(self::HEADLINES) as $number => $category) {
+            foreach (self::HEADLINES[$category] as $index => $title) {
+                $id = ($number + 1) * 1000 + $index;
+                // The first stories of each category are from today, the rest from the days before
+                $published = now()->subMinutes($index * 190 + $number * 13 + 5);
+                $rows[] = [
+                    'id' => $id,
+                    'title' => $title,
+                    'excerpt' => self::EXCERPTS[$id % count(self::EXCERPTS)],
+                    'body' => collect(self::story($category, $index))->map(fn ($p) => '<p>'.e($p).'</p>')->implode(''),
+                    'image' => "https://picsum.photos/seed/{$category}{$index}/800/500",
+                    'caption' => 'ছবি: সংগৃহীত',
+                    'category_id' => $categories[$category],
+                    'division' => $category === 'country' ? $divisions[$index % 8] : null,
+                    'tags' => json_encode([$labels[$category], 'বাংলাদেশ'], JSON_UNESCAPED_UNICODE),
+                    'author' => 'নিজস্ব প্রতিবেদক',
+                    'status' => 'published',
+                    'published_at' => $published,
+                    'is_lead' => $id === 1000,
+                    'is_demo' => true,
+                    'created_at' => $published,
+                    'updated_at' => $published,
+                ];
+            }
+        }
+        foreach (array_chunk($rows, 20) as $chunk) {
+            DB::table('posts')->insert($chunk);
+        }
     }
 
-    /** Latest / most-read lists for page sidebars. */
-    public static function sidebar(): array
+    /** Text of one story: opening, topic paragraphs, then general ones. */
+    private static function story(string $category, int $index): array
     {
-        $demo = new self;
-
-        return ['latest' => $demo->mix(10), 'popular' => $demo->mix(10, 3)];
-    }
-
-    /** Every demo headline once (admin news list). */
-    public static function all(): array
-    {
-        return self::search('');
-    }
-
-    /** Category slug => label for the main categories (no divisions). */
-    public static function mainCategories(): array
-    {
-        return collect(self::CATEGORIES)
-            ->reject(fn ($c, $slug) => isset($c['parent']) || $slug === 'jobs')
-            ->map(fn ($c) => $c['label'])
-            ->all();
-    }
-
-    /** Every demo headline once, whose title or category contains the query. */
-    public static function search(string $q): array
-    {
-        $demo = new self;
-
-        return collect(self::HEADLINES)
-            ->flatMap(fn ($headlines, $category) => collect($headlines)->keys()->map(fn ($i) => $demo->item($category, $i)))
-            ->filter(fn ($item) => mb_stripos($item['title'], $q) !== false || mb_stripos($item['category'], $q) !== false)
-            ->values()
-            ->all();
-    }
-
-    /** News published on one day (demo: a different mix per date). */
-    public static function archive(\Carbon\CarbonInterface $date): array
-    {
-        $demo = new self;
-
-        return collect($demo->mix(14, $date->dayOfYear % 7))
-            ->map(function ($item, $i) use ($date) {
-                $published = $date->copy()->setTime(22, 0)->subMinutes($i * 53);
-
-                return [...$item, 'time' => Bangla::dateTime($published), 'date' => Bangla::date($published)];
-            })
-            ->all();
-    }
-
-    /** Full demo text of one story: opening, topic paragraphs, then general ones. */
-    public static function story(string $category, int $index): array
-    {
-        $title = self::HEADLINES[$category][$index % count(self::HEADLINES[$category])];
+        $title = self::HEADLINES[$category][$index];
         $topic = self::TOPIC_BODY[$category] ?? [];
         $turn = fn (array $list) => $list ? [...array_slice($list, $index % count($list)), ...array_slice($list, 0, $index % count($list))] : [];
 
         return [$title.'। '.self::EXCERPTS[$index % count(self::EXCERPTS)], ...$turn($topic), ...$turn(self::BODY)];
-    }
-
-    /** The same text by article id. */
-    public static function body(int $id): array
-    {
-        return self::article($id)['article']['body'] ?? self::BODY;
-    }
-
-    /**
-     * E-paper page layouts on a six-column grid. Each box is
-     * [first column, columns, y, height, style]; EpaperPage.jsx typesets it.
-     * Style: head (headline size), photo [first text column, columns, min height],
-     * top (photo above the headline), quote (column with a pull quote), tint, center.
-     */
-    private const EPAPER_LAYOUTS = [
-        'front' => [
-            [0, 4, 272, 520, ['head' => 56, 'center' => true, 'photo' => [1, 2, 230], 'quote' => 3]],
-            [4, 2, 272, 520, ['head' => 35, 'photo' => [0, 2, 170], 'kicker' => true]],
-            [0, 1, 816, 470, ['head' => 25, 'kicker' => true]],
-            [1, 3, 816, 470, ['head' => 34, 'top' => true, 'center' => true, 'photo' => [0, 3, 250]]],
-            [4, 1, 816, 470, ['head' => 24, 'photo' => [0, 1, 100]]],
-            [5, 1, 816, 470, ['head' => 24, 'tint' => 'cream']],
-            [0, 2, 1310, 450, ['head' => 31, 'photo' => [1, 1, 130]]],
-            [2, 2, 1310, 450, ['head' => 31, 'tint' => 'blue', 'photo' => [0, 1, 130]]],
-            [4, 2, 1310, 450, ['head' => 31, 'top' => true, 'photo' => [0, 2, 170]]],
-        ],
-        'a' => [
-            [0, 4, 150, 560, ['head' => 50, 'photo' => [0, 2, 250], 'quote' => 3]],
-            [4, 2, 150, 560, ['head' => 33, 'top' => true, 'photo' => [0, 2, 200]]],
-            [0, 2, 734, 490, ['head' => 30, 'photo' => [1, 1, 130], 'kicker' => true]],
-            [2, 2, 734, 490, ['head' => 30, 'tint' => 'blue', 'photo' => [0, 1, 130]]],
-            [4, 2, 734, 490, ['head' => 30, 'photo' => [0, 2, 150]]],
-            [0, 3, 1248, 512, ['head' => 36, 'top' => true, 'center' => true, 'photo' => [0, 3, 230]]],
-            [3, 3, 1248, 512, ['head' => 36, 'tint' => 'cream', 'photo' => [1, 1, 130]]],
-        ],
-        'b' => [
-            [2, 4, 150, 560, ['head' => 50, 'center' => true, 'top' => true, 'photo' => [0, 4, 270]]],
-            [0, 2, 150, 560, ['head' => 32, 'photo' => [0, 1, 140], 'kicker' => true]],
-            [0, 3, 734, 490, ['head' => 36, 'photo' => [1, 2, 190]]],
-            [3, 1, 734, 490, ['head' => 24, 'tint' => 'cream']],
-            [4, 2, 734, 490, ['head' => 30, 'top' => true, 'photo' => [0, 2, 180]]],
-            [0, 4, 1248, 512, ['head' => 42, 'photo' => [2, 2, 220], 'quote' => 1]],
-            [4, 2, 1248, 512, ['head' => 30, 'tint' => 'blue', 'photo' => [0, 2, 150]]],
-        ],
-    ];
-
-    /**
-     * E-paper edition of one day. Each page has news regions (x, y, w, h on a
-     * 1200 × 1800 page) linked to site articles. A real edition sets `image`
-     * to the scanned page and stores the regions the same way.
-     */
-    public static function epaper(\Carbon\CarbonInterface $date): array
-    {
-        // No story appears twice: the counts per category stay within HEADLINES
-        $pages = [
-            ['প্রথম পাতা', 'front', ['national', 'politics', 'economy', 'country', 'health', 'education', 'national', 'international', 'national']],
-            ['রাজনীতি', 'a', ['politics', 'politics', 'politics', 'national', 'politics', 'politics', 'national']],
-            ['অর্থনীতি', 'b', ['economy', 'economy', 'economy', 'probash', 'economy', 'economy', 'economy']],
-            ['বিশ্ব', 'a', ['international', 'international', 'international', 'international', 'probash', 'international', 'international']],
-            ['সারাদেশ', 'b', ['country', 'country', 'country', 'health', 'country', 'country', 'country']],
-            ['বিনোদন', 'a', array_fill(0, 7, 'entertainment')],
-            ['খেলা', 'b', array_fill(0, 7, 'sports')],
-            ['শেষের পাতা', 'a', ['national', 'national', 'religion', 'education', 'health', 'tech', 'national']],
-        ];
-
-        $demo = new self;
-        $next = [];
-
-        return collect($pages)->map(function ($p, $i) use ($demo, $date, &$next) {
-            [$label, $layout, $categories] = $p;
-
-            $regions = collect(self::EPAPER_LAYOUTS[$layout])->map(function ($box, $n) use ($demo, $categories, $date, &$next) {
-                $category = $categories[$n];
-                $next[$category] = ($next[$category] ?? -1) + 1;
-                $index = ($date->dayOfYear + $next[$category]) % count(self::HEADLINES[$category]);
-                [$column, $span, $y, $h, $style] = $box;
-
-                return [
-                    // Six columns of 172 with gaps of 18, inside margins of 39
-                    'x' => 39 + $column * 190, 'y' => $y, 'w' => $span * 190 - 18, 'h' => $h,
-                    'columns' => $span, 'style' => $style,
-                    'article' => [
-                        ...$demo->item($category, $index),
-                        'kicker' => self::CATEGORIES[$category]['label'],
-                        'author' => 'নিজস্ব প্রতিবেদক',
-                        'body' => self::story($category, $index),
-                    ],
-                ];
-            })->all();
-
-            return ['number' => $i + 1, 'label' => $label, 'image' => null, 'regions' => $regions];
-        })->all();
-    }
-
-    /** News list for a category page. */
-    public static function category(string $slug): ?array
-    {
-        $category = self::CATEGORIES[$slug] ?? null;
-        if (! $category) {
-            return null;
-        }
-
-        $demo = new self;
-        $items = $category['source'] ? $demo->many($category['source'], 21) : $demo->mix(21);
-        $parent = $category['parent'] ?? null;
-
-        // Sub-categories of the parent (e.g. divisions under সারাদেশ)
-        $familySlug = $parent ?? $slug;
-        $children = collect(self::CATEGORIES)
-            ->filter(fn ($c) => ($c['parent'] ?? null) === $familySlug)
-            ->map(fn ($c, $s) => ['label' => $c['label'], 'url' => route('category.show', $s), 'slug' => $s])
-            ->values();
-
-        return [
-            'category' => [
-                'slug' => $slug,
-                'label' => $category['label'],
-                'parent' => $parent ? ['label' => self::CATEGORIES[$parent]['label'], 'url' => route('category.show', $parent)] : null,
-                'children' => $children,
-            ],
-            'items' => $items,
-            'latest' => $demo->mix(10),
-            'popular' => $demo->mix(10, 3),
-        ];
-    }
-
-    private function build(): array
-    {
-        return [
-            'trending' => ['শীত', 'ডেঙ্গু', 'স্বর্ণের দাম', 'বিদ্যুৎ', 'রপ্তানি', 'ক্রিকেট', 'নির্বাচন', 'শিক্ষা'],
-            'lead' => [
-                'main' => $this->item('national', 0),
-                'cards' => [
-                    $this->item('country', 0), $this->item('national', 4), $this->item('economy', 0),
-                    $this->item('international', 3), $this->item('international', 6), $this->item('international', 1),
-                ],
-            ],
-            'slider' => $this->many('national', 4, 1),
-            'latest' => $this->mix(10),
-            'popular' => $this->mix(10, 3),
-            'national' => $this->many('national', 5, 1),
-            'international' => $this->many('international', 7),
-            'politics' => $this->many('politics', 5),
-            'country' => $this->many('country', 6),
-            'economy' => $this->many('economy', 5),
-            'sports' => $this->many('sports', 7),
-            'religion' => $this->many('religion', 5),
-            'entertainment' => $this->many('entertainment', 7),
-            'videos' => $this->many('national', 5, 3),
-            'education' => $this->many('education', 7),
-            'health' => $this->many('health', 5),
-            'tech' => $this->many('tech', 7),
-            'probash' => $this->many('probash', 5),
-        ];
-    }
-
-    private function many(string $category, int $count, int $offset = 0, bool $withKicker = false): array
-    {
-        $items = [];
-        for ($i = 0; $i < $count; $i++) {
-            $items[] = $this->item($category, $i + $offset, $withKicker && $i >= 4);
-        }
-
-        return $items;
-    }
-
-    private function mix(int $count, int $offset = 0): array
-    {
-        $categories = ['national', 'country', 'politics', 'economy', 'international', 'sports', 'entertainment'];
-        $items = [];
-        for ($i = 0; $i < $count; $i++) {
-            $items[] = $this->item($categories[($i + $offset) % count($categories)], $i + $offset);
-        }
-
-        return $items;
-    }
-
-    private function item(string $category, int $index, bool $withKicker = false): array
-    {
-        $headlines = self::HEADLINES[$category];
-        $number = array_search($category, array_keys(self::HEADLINES), true);
-        $id = ($number + 1) * 1000 + $index;
-        $published = now()->subMinutes($index * 41 + $number * 13 + 5);
-
-        return [
-            'id' => $id,
-            'title' => $headlines[$index % count($headlines)],
-            'excerpt' => self::EXCERPTS[$id % count(self::EXCERPTS)],
-            'kicker' => $withKicker ? self::KICKERS[$id % count(self::KICKERS)] : null,
-            'image' => "https://picsum.photos/seed/{$category}{$index}/800/500",
-            'url' => route('article.show', $id),
-            'category' => self::CATEGORIES[$category]['label'],
-            'category_url' => route('category.show', $category),
-            'time' => Bangla::dateTime($published),
-            'date' => Bangla::date($published),
-        ];
     }
 }

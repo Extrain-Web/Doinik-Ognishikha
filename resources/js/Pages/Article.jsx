@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 import Ad from '../Components/Ad';
-import { SectionTitle, StackCard, TimeMeta } from '../Components/News';
+import { SectionTitle, SideCard, StackCard, TimeMeta } from '../Components/News';
 import { LatestTabs } from '../Components/Home/TopSections';
 import { SocialIcons } from '../Components/Icons';
+import NewsCard from '../Components/NewsCard';
 
 const FONT_SIZES = ['text-[17px]', 'text-[19px]', 'text-[21px]', 'text-[23px]'];
 
@@ -51,31 +52,29 @@ function ShareBar({ article, className = '' }) {
 
 function InlineReadMore({ item }) {
     return (
-        <Link href={item.url} className="my-6 flex items-center gap-4 border-l-4 border-brand bg-card p-3 hover:text-brand">
-            <div className="flex-1">
-                <p className="text-sm text-brand">আরও পড়ুন</p>
-                <p className="mt-1 font-heading text-lg leading-snug">{item.title}</p>
-            </div>
-            <img src={item.image} alt="" className="hidden h-20 w-32 shrink-0 object-cover sm:block" />
-        </Link>
+        <div className="my-6 border-l-4 border-brand bg-card p-3">
+            <SideCard item={item} reverse width="w-28 sm:w-36" titleClass="text-[16px] sm:text-lg" top={<span className="text-brand">আরও পড়ুন</span>} />
+        </div>
     );
 }
 
-export default function Article({ article, related, readMore, latest, popular }) {
+export default function Article({ article, preview, related, readMore, latest, popular }) {
     const { site } = usePage().props;
     const [size, setSize] = useState(1);
+    const [card, setCard] = useState(false);
 
     return (
         <MainLayout>
             <Head title={`${article.title} | ${site.name}`} />
 
             <div className="container-news grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_310px]">
-                <article>
+                <article className="min-w-0">
+                    {preview && <p className="mb-4 bg-amber-100 px-4 py-2 text-[15px] text-amber-900">প্রিভিউ: খবরটি এখনো প্রকাশিত হয়নি, শুধু নিউজরুমের লোক দেখতে পাচ্ছেন।</p>}
                     {/* Category + tags */}
                     <div className="flex flex-wrap gap-2 text-sm">
                         <Link href={article.category_url} className="rounded-sm bg-brand px-3 py-1 text-white hover:bg-brand-dark">{article.category}</Link>
-                        {article.tags.slice(1).map((tag) => (
-                            <a key={tag} href="#" className="rounded-sm border border-line px-3 py-1 hover:border-brand hover:text-brand"># {tag}</a>
+                        {article.tags.filter((t) => t !== article.category).map((tag) => (
+                            <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} className="rounded-sm border border-line px-3 py-1 hover:border-brand hover:text-brand"># {tag}</Link>
                         ))}
                     </div>
 
@@ -96,8 +95,13 @@ export default function Article({ article, related, readMore, latest, popular })
                     </div>
 
                     <figure className="mt-5">
-                        <img src={article.image} alt={article.title} className="aspect-[16/9] w-full object-cover" />
-                        <figcaption className="bg-card px-3 py-2 text-sm text-muted">{article.caption}</figcaption>
+                        {article.embed ? (
+                            <iframe src={article.embed} title={article.title} allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full" />
+                        ) : (
+                            <img src={article.image} alt={article.title} className="aspect-[16/9] w-full object-cover" />
+                        )}
+                        {article.caption && <figcaption className="bg-card px-3 py-2 text-sm text-muted">{article.caption}</figcaption>}
+                        {article.video_url && !article.embed && <a href={article.video_url} target="_blank" rel="noopener" className="mt-2 inline-block text-brand underline">ভিডিও দেখুন</a>}
                     </figure>
 
                     <div className="mt-6 grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
@@ -119,11 +123,7 @@ export default function Article({ article, related, readMore, latest, popular })
                         {/* Story body */}
                         <div className="order-1 md:order-2">
                             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-                                <div className="flex flex-wrap gap-2 text-sm">
-                                    <a href="#" className="rounded-sm bg-brand px-3 py-1 text-white">ফলো করুন</a>
-                                    <a href="#" className="rounded-sm border border-line px-3 py-1 hover:text-brand">গুগল নিউজ</a>
-                                    <a href="#" className="rounded-sm border border-line px-3 py-1 hover:text-brand">হোয়াটসঅ্যাপ</a>
-                                </div>
+                                <button onClick={() => setCard(true)} className="rounded-sm bg-brand px-3 py-1 text-sm text-white hover:bg-brand-dark">নিউজ কার্ড ডাউনলোড</button>
                                 <div className="flex items-center gap-1 text-sm">
                                     <span className="mr-1 text-muted">লেখার আকার</span>
                                     <button onClick={() => setSize((s) => Math.max(0, s - 1))} className="h-7 w-8 border border-line hover:border-brand hover:text-brand">অ-</button>
@@ -132,10 +132,11 @@ export default function Article({ article, related, readMore, latest, popular })
                             </div>
 
                             <div className={`space-y-5 leading-[1.9] ${FONT_SIZES[size]}`}>
-                                {article.body.map((para, i) => (
+                                {/* Blocks were cleaned on the server (NewsHtml) */}
+                                {article.body.map((html, i) => (
                                     <div key={i}>
-                                        <p>{para}</p>
-                                        {i === 1 && readMore[0] && <InlineReadMore item={readMore[0]} />}
+                                        <div className="story" dangerouslySetInnerHTML={{ __html: html }} />
+                                        {i === 1 && article.body.length > 2 && readMore[0] && <InlineReadMore item={readMore[0]} />}
                                         {i === 3 && <Ad slot="article_inline" className="my-6" />}
                                     </div>
                                 ))}
@@ -144,7 +145,7 @@ export default function Article({ article, related, readMore, latest, popular })
                             <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
                                 <span className="text-muted">বিষয়:</span>
                                 {article.tags.map((tag) => (
-                                    <a key={tag} href="#" className="rounded-sm bg-card px-3 py-1 hover:bg-brand hover:text-white">{tag}</a>
+                                    <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} className="rounded-sm bg-card px-3 py-1 hover:bg-brand hover:text-white">{tag}</Link>
                                 ))}
                             </div>
                             <div className="mt-4 flex items-center gap-3">
@@ -165,15 +166,17 @@ export default function Article({ article, related, readMore, latest, popular })
                 </aside>
             </div>
 
+            {card && <NewsCard item={article} onClose={() => setCard(false)} />}
+
             {/* Related news */}
-            <section className="container-news mt-12">
+            {related.length > 0 && <section className="container-news mt-12">
                 <SectionTitle title={`${article.category} নিয়ে আরও খবর`} url={article.category_url} />
                 <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                     {related.map((item) => (
                         <StackCard key={item.id} item={item} titleClass="text-[15px] sm:text-[17px]" />
                     ))}
                 </div>
-            </section>
+            </section>}
         </MainLayout>
     );
 }

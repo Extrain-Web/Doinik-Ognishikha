@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind the hosting proxy (Coolify): use its headers so links are https
         $middleware->trustProxies(at: '*');
 
+        // The reader counter is also called with sendBeacon, which cannot send the token
+        $middleware->validateCsrfTokens(except: ['hit', 'hit/*']);
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
@@ -23,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Branded error pages (404, 500 ...) when debug mode is off, or always for 404
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, Request $request) {
             $status = $response->getStatusCode();
-            $show = $status === 404 || (! config('app.debug') && in_array($status, [403, 500, 503]));
+            $show = in_array($status, [403, 404]) || (! config('app.debug') && in_array($status, [500, 503]));
             if ($show && ! $request->expectsJson()) {
                 // Shared props are passed here too: a 404 for an unknown URL never runs the web middleware.
                 return \Inertia\Inertia::render('Error', [
@@ -31,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'site' => \App\Support\SiteSettings::all(),
                     'today' => \App\Support\Bangla::longDate(now()),
                     'flash' => ['success' => null],
+                    'breaking' => [],
                 ])
                     ->toResponse($request)
                     ->setStatusCode($status);

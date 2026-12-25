@@ -161,7 +161,7 @@ export default function Header() {
                         <span className="hidden text-[15px] text-muted lg:inline">{today}</span>
                     </div>
                     <div className="flex justify-center">
-                        <Logo className="h-12 text-[22px] sm:text-[26px] lg:h-16 lg:text-[30px]" />
+                        <Logo className="h-14 text-[22px] sm:text-[26px] lg:h-[76px] lg:text-[30px]" />
                     </div>
                     <div className="flex flex-col items-end gap-2">
                         <div className="hidden gap-2 lg:flex">

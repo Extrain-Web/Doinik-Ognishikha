@@ -5,7 +5,7 @@ import { EyeIcon, MailIcon } from '../../Components/Admin/AdminIcons';
 export default function Login() {
     const { site } = usePage().props;
     const [show, setShow] = useState(false);
-    const form = useForm({ email: '', password: '', remember: true });
+    const form = useForm({ email: '', password: '' });
 
     const submit = (e) => {
         e.preventDefault();
@@ -82,17 +82,11 @@ export default function Login() {
                             </span>
                             {form.errors.password && <span className="mt-1 block text-xs text-rose-600">{form.errors.password}</span>}
                         </label>
-                        <div className="flex items-center justify-between text-sm">
-                            <label className="flex items-center gap-2 text-slate-600">
-                                <input type="checkbox" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} className="h-4 w-4 accent-[var(--color-brand)]" />
-                                মনে রাখুন
-                            </label>
-                            <span className="text-slate-400">পাসওয়ার্ড ভুলে গেছেন?</span>
-                        </div>
                         <button disabled={form.processing} className="h-11 w-full rounded-lg bg-brand font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60">
                             {form.processing ? 'প্রবেশ করা হচ্ছে...' : 'লগইন করুন'}
                         </button>
                     </form>
+                    <p className="mt-4 text-center text-xs text-slate-500">রিপোর্টার বা অ্যাডমিন পাসওয়ার্ড ভুলে গেলে সুপার অ্যাডমিন নতুন পাসওয়ার্ড দিতে পারবেন।</p>
                 </div>
             </div>
         </div>

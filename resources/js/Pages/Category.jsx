@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 import Ad from '../Components/Ad';
-import { Excerpt, StackCard, Thumb, TimeMeta, Title } from '../Components/News';
+import { Excerpt, ListRow, StackCard, Thumb, TimeMeta, Title } from '../Components/News';
 import { LatestTabs } from '../Components/Home/TopSections';
 
 const LIST_STEP = 6;
@@ -63,44 +63,36 @@ export default function Category({ category, district, items, latest, popular })
 
             <div className="container-news grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_310px]">
                 <div>
+                    {!lead && (
+                        <p className="bg-card py-16 text-center text-lg text-muted">{district ? `${district} জেলার কোনো খবর এখনো নেই।` : 'এই বিভাগে এখনো কোনো খবর নেই।'}</p>
+                    )}
                     {/* Lead story + two side stories */}
-                    <div className="grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                        <article>
-                            <Thumb item={lead} ratio="aspect-[16/9]" />
+                    {lead && <div className={`grid gap-5 ${sideA ? 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
+                        <article className="flex flex-col">
+                            <Thumb item={lead} ratio="aspect-[16/9]" className="grow" />
                             <Title item={lead} as="h2" className="mt-3 text-[22px] font-bold sm:text-[26px] md:text-[30px]" />
                             <Excerpt item={lead} className="mt-2" />
                             <TimeMeta value={lead.time} className="mt-2" />
                         </article>
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-4">
+                        {sideA && <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-4">
                             <StackCard item={sideA} className="md:border-b md:border-line md:pb-4" />
-                            <StackCard item={sideB} />
-                        </div>
-                    </div>
+                            {sideB && <StackCard item={sideB} />}
+                        </div>}
+                    </div>}
 
                     {/* Card grid */}
-                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:mt-6 sm:gap-5 sm:pt-6 lg:grid-cols-3">
+                    {grid.length > 0 && <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:mt-6 sm:gap-5 sm:pt-6 lg:grid-cols-3">
                         {grid.map((item) => (
-                            <article key={item.id}>
-                                <Thumb item={item} />
-                                <Title item={item} className="mt-2 text-[15px] sm:mt-3 sm:text-lg" />
-                                <div className="mt-1.5 hidden sm:block"><TimeMeta value={item.time} /></div>
-                            </article>
+                            <StackCard key={item.id} item={item} />
                         ))}
-                    </div>
+                    </div>}
 
                     <Ad slot="category_inline" className="mt-8" />
 
                     {/* List with load more */}
                     <div className="mt-6 divide-y divide-line">
                         {list.slice(0, shown).map((item) => (
-                            <article key={item.id} className="flex gap-3 py-3 sm:gap-4 sm:py-4">
-                                <Thumb item={item} className="w-28 shrink-0 sm:w-56" />
-                                <div className="flex-1">
-                                    <Title item={item} className="text-[16px] sm:text-xl" />
-                                    <Excerpt item={item} lines={2} className="mt-1 hidden sm:block" />
-                                    <TimeMeta value={item.time} className="mt-2" />
-                                </div>
-                            </article>
+                            <ListRow key={item.id} item={item} />
                         ))}
                     </div>
                     {shown < list.length && (

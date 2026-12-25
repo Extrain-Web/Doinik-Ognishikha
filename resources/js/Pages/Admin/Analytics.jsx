@@ -2,44 +2,31 @@ import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { AreaChart, BarList, ColumnChart, Donut, SERIES } from '../../Components/Admin/Charts';
-import { Card, Delta, PageHeader, StatCard, num, short } from '../../Components/Admin/UI';
+import { Card, Empty, PageHeader, RangeTabs, StatCard, num, short } from '../../Components/Admin/UI';
 import { ClockIcon, EyeIcon, GlobeIcon, UsersIcon } from '../../Components/Admin/AdminIcons';
 import { bn } from '../../utils';
 
-const RANGES = [[7, '৭ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
-
 const duration = (s) => `${bn(Math.floor(s / 60))} মি. ${bn(s % 60)} সে.`;
 
-export default function Analytics({ days, summary, daily, hourly, online, posts, lowPosts, categories, sources, devices, locations }) {
+export default function Analytics({ days, summary, daily, hourly, online, posts, lowPosts, categories, sources, devices, divisions }) {
     const [metric, setMetric] = useState('visitors');
     const [table, setTable] = useState(false);
     const chart = daily.map((d, i) => ({ ...d, previous: summary.previous[i] }));
     const label = metric === 'visitors' ? 'ভিজিটর' : 'পেজ ভিউ';
     const prevChart = metric === 'visitors' ? chart : daily.map((d) => ({ ...d }));
-    const avgTime = Math.round(posts.reduce((s, p) => s + p.avg_time, 0) / posts.length);
+    const most = Math.max(...posts.map((p) => p.views_range), 1);
+    const none = <Empty>এই সময়ে কোনো তথ্য নেই।</Empty>;
 
     return (
         <AdminLayout title="অ্যানালিটিক্স">
             <PageHeader title="অ্যানালিটিক্স" subtitle="কে কখন কোথা থেকে কোন খবর পড়ছে">
-                <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" role="tablist" aria-label="সময়সীমা">
-                    {RANGES.map(([d, l]) => (
-                        <button
-                            key={d}
-                            role="tab"
-                            aria-selected={d === days}
-                            onClick={() => router.get('/admin/analytics', { days: d }, { preserveScroll: true, preserveState: true })}
-                            className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${d === days ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-                        >
-                            {l}
-                        </button>
-                    ))}
-                </div>
+                <RangeTabs days={days} onChange={(d) => router.get('/admin/analytics', { days: d }, { preserveScroll: true, preserveState: true })} />
             </PageHeader>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard icon={UsersIcon} label={`মোট ভিজিটর (${bn(days)} দিন)`} value={num(summary.visitors)} delta={summary.visitors_change} hint="আগের সময়ের তুলনায়" />
                 <StatCard icon={EyeIcon} label="মোট পেজ ভিউ" value={num(summary.views)} delta={summary.views_change} hint="আগের সময়ের তুলনায়" tone="violet" />
-                <StatCard icon={ClockIcon} label="গড় পড়ার সময়" value={duration(avgTime)} hint="প্রতি খবরে" tone="amber" />
+                <StatCard icon={ClockIcon} label="গড় পড়ার সময়" value={duration(summary.avg_time)} hint="প্রতি খবরে" tone="amber" />
                 <StatCard icon={GlobeIcon} label="এখন অনলাইনে" value={num(online)} hint={<span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> লাইভ ভিজিটর</span>} tone="green" />
             </div>
 
@@ -101,7 +88,7 @@ export default function Analytics({ days, summary, daily, hourly, online, posts,
                     />
                 </Card>
                 <Card title="ডিভাইস">
-                    <Donut data={devices} center={{ value: num(summary.visitors), label: 'ভিজিটর' }} />
+                    {devices.length ? <Donut data={devices} center={{ value: num(summary.visitors), label: 'ভিজিটর' }} /> : none}
                 </Card>
             </div>
 
@@ -115,6 +102,7 @@ export default function Analytics({ days, summary, daily, hourly, online, posts,
                                 <th className="px-3 font-semibold">খবর</th>
                                 <th className="px-3 font-semibold">ক্যাটাগরি</th>
                                 <th className="px-3 text-right font-semibold">আজ</th>
+                                <th className="px-3 text-right font-semibold">{bn(days)} দিনে</th>
                                 <th className="px-3 text-right font-semibold">মোট ভিউ</th>
                                 <th className="hidden px-3 font-semibold md:table-cell">তুলনা</th>
                                 <th className="px-5 text-right font-semibold">গড় সময়</th>
@@ -129,9 +117,10 @@ export default function Analytics({ days, summary, daily, hourly, online, posts,
                                     </td>
                                     <td className="whitespace-nowrap px-3 text-slate-600">{p.category}</td>
                                     <td className="px-3 text-right text-slate-600">{num(p.views_today)}</td>
-                                    <td className="px-3 text-right font-bold">{num(p.views)}</td>
+                                    <td className="px-3 text-right font-bold">{num(p.views_range)}</td>
+                                    <td className="px-3 text-right text-slate-600">{num(p.views)}</td>
                                     <td className="hidden w-40 px-3 md:table-cell">
-                                        <div className="h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-[#257de0]" style={{ width: `${(p.views / posts[0].views) * 100}%` }} /></div>
+                                        <div className="h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-[#257de0]" style={{ width: `${(p.views_range / most) * 100}%` }} /></div>
                                     </td>
                                     <td className="whitespace-nowrap px-5 text-right text-slate-600">{duration(p.avg_time)}</td>
                                 </tr>
@@ -143,13 +132,13 @@ export default function Analytics({ days, summary, daily, hourly, online, posts,
 
             <div className="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
                 <Card title="ভিজিটর কোথা থেকে আসছে">
-                    <BarList items={sources} valueKey="share" format={bn} suffix="%" />
+                    {sources.length ? <BarList items={sources} valueKey="share" format={bn} suffix="%" /> : none}
                 </Card>
-                <Card title="এলাকা অনুযায়ী">
-                    <BarList items={locations} valueKey="share" format={bn} suffix="%" color="#00b894" />
+                <Card title="কোন বিভাগের খবর কত ভিউ">
+                    {divisions.length ? <BarList items={divisions} valueKey="views" format={short} color="#00b894" /> : none}
                 </Card>
                 <Card title="ক্যাটাগরি অনুযায়ী ভিউ">
-                    <BarList items={categories.slice(0, 7)} valueKey="views" format={short} color="#f47230" />
+                    {categories.length ? <BarList items={categories.slice(0, 7)} valueKey="views" format={short} color="#f47230" /> : none}
                 </Card>
             </div>
 

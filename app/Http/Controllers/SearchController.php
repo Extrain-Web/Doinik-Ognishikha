@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\DemoContent;
+use App\Support\News;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,12 +11,12 @@ class SearchController extends Controller
 {
     public function __invoke(Request $request): Response
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
 
         return Inertia::render('Search', [
             'q' => $q,
-            'results' => $q === '' ? [] : DemoContent::search($q),
-            ...DemoContent::sidebar(),
+            'results' => $q === '' ? [] : News::search($q),
+            ...News::sidebar(),
         ]);
     }
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from '@inertiajs/react';
 /**
  * Small building blocks shared by every homepage section.
@@ -19,8 +20,8 @@ export function SectionTitle({ title, url = '#', action, className = '' }) {
 export function Thumb({ item, ratio = 'aspect-[16/10]', className = '', video = false, children }) {
     return (
         <Link href={item.url} className={`img-zoom relative block bg-card ${ratio} ${className}`}>
-            <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover" />
-            {video && (
+            <img src={item.image} alt={item.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            {(video || item.video) && (
                 <span className="absolute inset-0 flex items-center justify-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/90 text-white shadow-lg ring-4 ring-white/40">
                         <PlayIcon width={22} height={22} />
@@ -57,60 +58,93 @@ export function TimeMeta({ value, className = '' }) {
     );
 }
 
-/** Thumbnail left (or right), headline beside it. */
-export function MediaRow({ item, reverse = false, thumbWidth = 'w-28 sm:w-32', titleClass = 'text-[17px]', className = '' }) {
+/** Headline, then as much body text as still fits in `lines` lines. */
+export function CardText({ item, lines = 4, titleClass = 'text-[17px]', className = '' }) {
     return (
-        <article className={`flex items-start gap-3 ${reverse ? 'flex-row-reverse' : ''} ${className}`}>
-            <Thumb item={item} className={`${thumbWidth} shrink-0`} />
-            <Title item={item} className={`flex-1 ${titleClass}`} />
+        <div className={`card-text ${className}`} style={{ '--lines': lines }}>
+            <h3 className={titleClass}>
+                <Link href={item.url} className="news-link">
+                    {item.kicker && <span className="text-brand">{item.kicker} <span className="text-muted">•</span> </span>}
+                    {item.title}
+                </Link>
+            </h3>
+            <p className="text-[14px] text-muted">{item.summary ?? item.excerpt}</p>
+        </div>
+    );
+}
+
+const PHOTO = {
+    // Beside the text at every width
+    none: ['flex gap-3', 'card-photo shrink-0'],
+    // Photo on top on phones (2-up grids), beside the text from the breakpoint up
+    sm: ['flex flex-col gap-2 sm:flex-row sm:gap-3', 'aspect-[16/10] w-full shrink-0 sm:card-photo sm:aspect-auto'],
+    md: ['flex flex-col gap-2 md:flex-row md:gap-3', 'aspect-[16/10] w-full shrink-0 md:card-photo md:aspect-auto'],
+};
+
+/**
+ * Photo and text side by side, always the same height.
+ * `lines`: height of the card in text lines. `leading`: class with the line height.
+ * `top` / `bottom`: one-line extras (category, time) inside that height.
+ */
+export function SideCard({ item, lines = 4, leading = 'leading-[24px]', width = 'w-32', stack = 'none', reverse = false, video = false, titleClass, top, bottom, className = '' }) {
+    const [wrap, photo] = PHOTO[stack];
+    return (
+        <article className={`${wrap} ${reverse ? 'flex-row-reverse' : ''} ${leading} ${className}`} style={{ '--rows': lines }}>
+            <Thumb item={item} video={video} ratio="" className={`${photo} ${width}`} />
+            <div className="min-w-0 flex-1">
+                {top && <div className="h-[1lh] truncate text-sm leading-[inherit]">{top}</div>}
+                <CardText item={item} lines={lines - (top ? 1 : 0) - (bottom ? 1 : 0)} titleClass={titleClass} />
+                {bottom && <div className="flex h-[1lh] items-center">{bottom}</div>}
+            </div>
         </article>
+    );
+}
+
+/** Image on top, headline and body below. All cards of a row end at the same height. */
+export function StackCard({ item, lines = 4, leading = 'leading-[24px] sm:leading-[26px]', titleClass = 'text-[15px] sm:text-lg', className = '' }) {
+    return (
+        <article className={`${leading} ${className}`}>
+            <Thumb item={item} />
+            <CardText item={item} lines={lines} titleClass={titleClass} className="mt-2" />
+        </article>
+    );
+}
+
+/** Row for long lists (category, search, archive): thumb, headline, body, time. */
+export function ListRow({ item, showCategory = false }) {
+    return (
+        <SideCard
+            item={item}
+            lines={5}
+            leading="leading-[23px] sm:leading-[28px]"
+            width="w-28 sm:w-56"
+            titleClass="text-[16px] sm:text-xl"
+            className="py-3 sm:gap-4 sm:py-4"
+            top={showCategory && item.category_url && <Link href={item.category_url} className="text-brand hover:underline">{item.category}</Link>}
+            bottom={<TimeMeta value={item.time} />}
+        />
     );
 }
 
 /**
- * Phone: image on top, small headline (made for 2-up grids).
- * From the `bp` breakpoint up: thumbnail beside the headline.
+ * Body text that takes the height left over in a flex column and is cut, with
+ * an ellipsis, at the last whole line.
  */
-const TILE_WRAP = {
-    sm: 'flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3',
-    md: 'flex flex-col gap-2 md:flex-row md:items-start md:gap-3',
-};
-export function Tile({ item, bp = 'sm', thumbClass = 'sm:w-[100px]', titleClass = '', className = '', excerpt = false, video = false }) {
+export function FillText({ children, className = '' }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const el = ref.current;
+        const fit = () => {
+            const line = parseFloat(getComputedStyle(el).lineHeight);
+            el.firstChild.style.webkitLineClamp = Math.max(1, Math.floor((el.clientHeight + 1) / line));
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
     return (
-        <article className={`${TILE_WRAP[bp]} ${className}`}>
-            <Thumb item={item} video={video} className={`w-full shrink-0 ${thumbClass}`} />
-            <div className="min-w-0 flex-1">
-                <Title item={item} className={`text-[15px] ${titleClass}`} />
-                {excerpt && <Excerpt item={item} lines={2} className="mt-1 text-sm" />}
-            </div>
-        </article>
-    );
-}
-
-/** Image on top, headline below. Small headline on phones so two fit side by side. */
-export function StackCard({ item, titleClass = 'text-[15px] sm:text-lg', excerpt = false, red = false, className = '' }) {
-    return (
-        <article className={className}>
-            <Thumb item={item} />
-            <Title item={item} className={`mt-2 sm:mt-3 ${titleClass} ${red ? 'text-brand' : ''}`} />
-            {excerpt && <Excerpt item={item} className="mt-2" />}
-        </article>
-    );
-}
-
-/** Row for long lists (category, search, archive): thumb, headline, excerpt, time. */
-export function ListRow({ item, showCategory = false }) {
-    return (
-        <article className="flex gap-3 py-3 sm:gap-4 sm:py-4">
-            <Thumb item={item} className="w-28 shrink-0 sm:w-56" />
-            <div className="flex-1">
-                {showCategory && item.category_url && (
-                    <Link href={item.category_url} className="text-sm text-brand hover:underline">{item.category}</Link>
-                )}
-                <Title item={item} className="text-[16px] sm:text-xl" />
-                <Excerpt item={item} lines={2} className="mt-1 hidden sm:block" />
-                <TimeMeta value={item.time} className="mt-2" />
-            </div>
-        </article>
+        <div ref={ref} className={`min-h-0 flex-1 overflow-hidden ${className}`}>
+            <p className="line-clamp-4">{children}</p>
+        </div>
     );
 }

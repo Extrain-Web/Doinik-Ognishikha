@@ -28,7 +28,7 @@ function useWidth() {
 /** A round maximum and evenly spaced ticks: 0, 5k, 10k ... */
 function niceScale(max, count = 4) {
     if (!max) return { max: 1, ticks: [0, 1] };
-    const raw = max / count;
+    const raw = Math.max(max / count, 1); // whole numbers only
     const pow = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw);
     const top = Math.ceil(max / step) * step;
@@ -175,7 +175,9 @@ export function ColumnChart({ data, valueKey, x = 'label', height = 220, color =
     const h = height - pad.t - pad.b;
     const { max, ticks } = niceScale(Math.max(...data.map((d) => d[valueKey] ?? 0)));
     const slot = w / data.length;
-    const bw = Math.max(3, slot - 4);
+    const bw = Math.max(2, slot - Math.min(4, slot / 3));
+    const round = Math.min(4, bw / 2);
+    const every = Math.ceil((String(data[0]?.[x] ?? '').length * 7 + 12) / slot);
     const py = (v) => pad.t + h - (v / max) * h;
 
     return (
@@ -194,14 +196,14 @@ export function ColumnChart({ data, valueKey, x = 'label', height = 220, color =
                         return (
                             <g key={i} onMouseEnter={() => setHover(v == null ? null : i)}>
                                 <rect x={pad.l + i * slot} y={pad.t} width={slot} height={h} fill="transparent" />
-                                {v != null && (
+                                {v > 0 && (
                                     <path
-                                        d={`M${bx},${py(0)} V${py(v) + 4} Q${bx},${py(v)} ${bx + 4},${py(v)} H${bx + bw - 4} Q${bx + bw},${py(v)} ${bx + bw},${py(v) + 4} V${py(0)} Z`}
+                                        d={`M${bx},${py(0)} V${py(v) + round} Q${bx},${py(v)} ${bx + round},${py(v)} H${bx + bw - round} Q${bx + bw},${py(v)} ${bx + bw},${py(v) + round} V${py(0)} Z`}
                                         fill={color}
                                         opacity={hover === null || hover === i ? 1 : 0.45}
                                     />
                                 )}
-                                {i % 3 === 0 && <text x={bx + bw / 2} y={height - 8} textAnchor="middle" fontSize="11" fill="#64748b">{d[x]}</text>}
+                                {i % every === 0 && <text x={bx + bw / 2} y={height - 8} textAnchor="middle" fontSize="11" fill="#64748b">{d[x]}</text>}
                             </g>
                         );
                     })}
@@ -219,7 +221,7 @@ export function ColumnChart({ data, valueKey, x = 'label', height = 220, color =
 /** Donut with a legend (max three slices, validated as a set). */
 export function Donut({ data, valueKey = 'share', size = 170, center }) {
     const [hover, setHover] = useState(null);
-    const total = data.reduce((s, d) => s + d[valueKey], 0);
+    const total = data.reduce((s, d) => s + d[valueKey], 0) || 1;
     const r = size / 2 - 12;
     const c = 2 * Math.PI * r;
     let offset = 0;

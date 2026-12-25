@@ -18,7 +18,7 @@ export default function Tags({ trending: initial, tags }) {
         <AdminLayout title="ট্যাগ ও ট্রেন্ডিং">
             <PageHeader title="ট্যাগ ও ট্রেন্ডিং" subtitle="হোমপেজের উপরের ট্রেন্ডিং বার, আর খবরের ট্যাগ" />
 
-            <Card title="হোমপেজের ট্রেন্ডিং" action={<Button size="sm" onClick={() => router.post('/admin/demo-save', {}, { preserveScroll: true })}>সেভ করুন</Button>}>
+            <Card title="হোমপেজের ট্রেন্ডিং" action={<Button size="sm" onClick={() => router.put('/admin/tags', { trending }, { preserveScroll: true })}>সেভ করুন</Button>}>
                 <div className="mb-4 flex flex-wrap gap-2">
                     <span className="rounded-full bg-brand px-4 py-1.5 text-sm text-white">ট্রেন্ডিং</span>
                     {trending.map((t) => (
@@ -35,7 +35,7 @@ export default function Tags({ trending: initial, tags }) {
                 <p className="mt-2 text-xs text-slate-500">প্রতিটি শব্দে ক্লিক করলে সাইটে সেই শব্দের খবর খুঁজে দেখায়। নিচের ট্যাগ থেকেও যোগ করা যায়।</p>
             </Card>
 
-            <Card className="mt-5" title="সব ট্যাগ" action={<span className="text-xs text-slate-500">কোন ট্যাগে কতটি খবর</span>}>
+            <Card className="mt-5" title="বেশি ব্যবহার হওয়া ট্যাগ" action={<span className="text-xs text-slate-500">কোন ট্যাগে কতটি খবর</span>}>
                 <div className="flex flex-wrap gap-2">
                     {tags.map((t) => (
                         <button

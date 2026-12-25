@@ -122,15 +122,15 @@ const PageArt = memo(function PageArt({ page, site, dateline, dateLabel, classNa
     const version = useFontsReady();
     return (
         <svg
-            viewBox={`0 0 ${PAGE_W} ${PAGE_H}`}
+            viewBox={`0 0 ${page.w ?? PAGE_W} ${page.h ?? PAGE_H}`}
             preserveAspectRatio="xMidYMin meet"
             className={className}
             role="img"
-            aria-label={`${site.name}, ${page.label}`}
+            aria-label={`${site.name}, পৃষ্ঠা ${bn(page.number)}`}
             textRendering="geometricPrecision"
         >
             {page.image ? (
-                <image href={page.image} width={PAGE_W} height={PAGE_H} />
+                <image href={page.image} width={page.w} height={page.h} />
             ) : (
                 <>
                     <rect width={PAGE_W} height={PAGE_H} fill="#fffefb" />
@@ -159,6 +159,9 @@ const PageArt = memo(function PageArt({ page, site, dateline, dateLabel, classNa
 export default function EpaperPage({ selected, onSelect, actions, className = '', ...art }) {
     if (!onSelect) return <PageArt {...art} className={className} />;
 
+    // An uploaded page has its own size
+    const { w: W = PAGE_W, h: H = PAGE_H } = art.page;
+    const gap = W / 240;
     const pct = (n, of) => `${(n / of) * 100}%`;
     return (
         <div className={`relative ${className}`}>
@@ -167,7 +170,7 @@ export default function EpaperPage({ selected, onSelect, actions, className = ''
                 <div
                     key={i}
                     className="group absolute hover:z-10 focus-within:z-10"
-                    style={{ left: pct(r.x - 5, PAGE_W), top: pct(r.y - 5, PAGE_H), width: pct(r.w + 10, PAGE_W), height: pct(r.h + 10, PAGE_H) }}
+                    style={{ left: pct(r.x - gap, W), top: pct(r.y - gap, H), width: pct(r.w + gap * 2, W), height: pct(r.h + gap * 2, H) }}
                 >
                     <button
                         type="button"

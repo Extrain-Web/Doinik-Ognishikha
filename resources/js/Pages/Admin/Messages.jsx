@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
-import { Badge, Card, Empty, PageHeader } from '../../Components/Admin/UI';
-import { MailIcon, PhoneIcon } from '../../Components/Admin/AdminIcons';
+import { Badge, Button, Card, Empty, PageHeader } from '../../Components/Admin/UI';
+import { MailIcon, PhoneIcon, TrashIcon } from '../../Components/Admin/AdminIcons';
 import { bn } from '../../utils';
 
 export default function Messages({ messages }) {
@@ -58,9 +58,12 @@ export default function Messages({ messages }) {
                                 <span className="text-slate-400">{open.time}</span>
                             </div>
                             <p className="whitespace-pre-line leading-7">{open.message}</p>
-                            <a href={`mailto:${open.email}?subject=${encodeURIComponent('Re: ' + open.subject)}`} className="mt-6 inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">
+                            <div className="mt-6 flex flex-wrap gap-2">
+                            <a href={`mailto:${open.email}?subject=${encodeURIComponent('Re: ' + open.subject)}`} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">
                                 <MailIcon size={16} /> ইমেইলে উত্তর দিন
                             </a>
+                            <Button variant="light" className="!text-rose-600" onClick={() => confirm('মেসেজটি মুছে ফেলবেন?') && router.delete(`/admin/messages/${open.id}`, { preserveScroll: true, onSuccess: () => setOpenId(null) })}><TrashIcon size={16} /> মুছুন</Button>
+                            </div>
                         </Card>
                     )}
                 </div>

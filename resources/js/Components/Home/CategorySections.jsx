@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import Ad, { useAdVisible } from '../Ad';
-import { Excerpt, MediaRow, SectionTitle, StackCard, Thumb, Tile, Title } from '../News';
+import { Excerpt, SectionTitle, SideCard, StackCard, Thumb, Title } from '../News';
 import { DIVISIONS } from '../../data/districts';
 
 /** Main column + right sidebar, used by most category blocks. */
@@ -25,14 +25,15 @@ export function ListSection({ title, url, items, video = false }) {
         <section>
             <SectionTitle title={title} url={url} />
             <div className="grid gap-5 md:grid-cols-2">
-                <article>
-                    <Thumb item={main} ratio="aspect-[16/9]" video={video} />
+                {/* The photo grows so that both columns end at the same height */}
+                <article className="flex flex-col">
+                    <Thumb item={main} ratio="aspect-[16/9]" video={video} className="grow" />
                     <Title item={main} as="h2" className="mt-3 text-[21px] font-semibold sm:text-[24px]" />
                     <Excerpt item={main} className="mt-2" />
                 </article>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:content-start md:gap-0 md:divide-y md:divide-line">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:content-between md:gap-0 md:divide-y md:divide-line">
                     {rest.map((item) => (
-                        <Tile key={item.id} item={item} bp="md" excerpt video={video} thumbClass="md:w-36" titleClass="md:text-[17px]" className="md:py-3 md:first:pt-0" />
+                        <SideCard key={item.id} item={item} stack="md" video={video} width="md:w-36" titleClass="text-[15px] md:text-[17px]" className="md:py-3 md:first:pt-0 md:last:pb-0" />
                     ))}
                 </div>
             </div>
@@ -49,28 +50,28 @@ export function PhotoSection({ title, url, items, big = false, ad = null }) {
     const [main, a, b, ...list] = items;
     const hasAd = useAdVisible(ad);
     // Next to the big photo, with no ad: the first story of the list gets a large picture too
-    const top = big && !hasAd ? list.shift() : null;
+    const top = big && !hasAd && list.length > 0 ? list.shift() : null;
     return (
         <section>
             <SectionTitle title={title} url={url} />
             <div className={`grid gap-5 ${big ? 'lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-6' : 'md:grid-cols-[1.6fr_1fr]'}`}>
-                <div>
-                    <Thumb item={main} ratio={big ? 'aspect-[4/3] sm:aspect-[16/9]' : 'aspect-[16/10]'}>
+                <div className="flex flex-col">
+                    <Thumb item={main} className="grow" ratio={big ? 'aspect-[4/3] sm:aspect-[16/9]' : 'aspect-[16/10]'}>
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-16 sm:p-5 sm:pt-20">
                             <h2 className={`font-heading leading-snug font-semibold text-white ${big ? 'text-2xl sm:text-[34px]' : 'text-[21px] sm:text-2xl'}`}>{main.title}</h2>
                         </div>
                     </Thumb>
                     <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
-                        <Tile item={a} thumbClass={big ? 'sm:w-40' : 'sm:w-28'} titleClass={big ? 'sm:text-lg' : 'sm:text-base'} />
-                        <Tile item={b} thumbClass={big ? 'sm:w-40' : 'sm:w-28'} titleClass={big ? 'sm:text-lg' : 'sm:text-base'} />
+                        {a && <SideCard item={a} stack="sm" width={big ? 'sm:w-28 md:w-40' : 'sm:w-28'} titleClass={big ? 'text-[15px] sm:text-lg' : 'text-[15px] sm:text-base'} />}
+                        {b && <SideCard item={b} stack="sm" width={big ? 'sm:w-28 md:w-40' : 'sm:w-28'} titleClass={big ? 'text-[15px] sm:text-lg' : 'text-[15px] sm:text-base'} />}
                     </div>
                 </div>
-                <div>
+                <div className="flex flex-col">
                     {hasAd && <div className="mb-3 hidden lg:block"><Ad slot={ad} /></div>}
-                    {top && <StackCard item={top} titleClass="text-lg" className="mb-3 border-b border-line pb-3" />}
-                    <div className="divide-y divide-line">
+                    {top && <StackCard item={top} titleClass="text-lg" className="border-b border-line pb-3" />}
+                    <div className="flex grow flex-col justify-between divide-y divide-line">
                         {list.map((item) => (
-                            <MediaRow key={item.id} item={item} reverse thumbWidth="w-28" titleClass="text-base" className="py-3 first:pt-0" />
+                            <SideCard key={item.id} item={item} reverse width="w-28" titleClass="text-base" className={`py-3 last:pb-0 ${top || hasAd ? '' : 'first:pt-0'}`} />
                         ))}
                     </div>
                 </div>
@@ -80,19 +81,13 @@ export function PhotoSection({ title, url, items, big = false, ad = null }) {
 }
 
 /* ---------------- সারাদেশ ---------------- */
-export function CountrySection({ items }) {
+export function CountrySection({ title, url, items }) {
     return (
         <section>
-            <SectionTitle title="সারাদেশ" url="/category/country" />
+            <SectionTitle title={title} url={url} />
             <div className="grid gap-x-6 sm:grid-cols-2">
                 {items.map((item) => (
-                    <article key={item.id} className="flex gap-3 border-b border-line py-4 first:pt-0 sm:[&:nth-child(2)]:pt-0">
-                        <Thumb item={item} className="w-28 shrink-0 sm:w-36" />
-                        <div className="flex-1">
-                            <Title item={item} className="text-[18px]" />
-                            <Excerpt item={item} lines={2} className="mt-1 text-sm" />
-                        </div>
-                    </article>
+                    <SideCard key={item.id} item={item} width="w-32 sm:w-36" className="border-b border-line py-4 first:pt-0 sm:[&:nth-child(2)]:pt-0" />
                 ))}
             </div>
         </section>

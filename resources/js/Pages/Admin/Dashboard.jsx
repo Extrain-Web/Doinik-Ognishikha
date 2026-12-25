@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { AreaChart, BarList, SERIES, Sparkline } from '../../Components/Admin/Charts';
-import { Badge, Button, Card, Delta, StatCard, StatusBadge, num, short } from '../../Components/Admin/UI';
-import { AlertIcon, CheckIcon, EyeIcon, GlobeIcon, MailIcon, NewsIcon, PaperIcon, PlusIcon, UploadIcon, UsersIcon } from '../../Components/Admin/AdminIcons';
+import { Badge, Button, Card, Delta, Empty, StatCard, StatusBadge, num, short } from '../../Components/Admin/UI';
+import { AlertIcon, CheckIcon, EyeIcon, GlobeIcon, MailIcon, NewsIcon, PaperIcon, PlusIcon, UsersIcon } from '../../Components/Admin/AdminIcons';
 import { bn } from '../../utils';
 
 function greeting() {
@@ -15,6 +15,8 @@ function greeting() {
 
 export default function Dashboard({ stats, month, daily, topPosts, recentPosts, categories, messages, checks }) {
     const { admin, today } = usePage().props;
+    const isSuper = admin.role === 'super_admin';
+    const most = Math.max(...stats.posts_daily, 1);
     const chart = daily.map((d, i) => ({ ...d, previous: month.previous[i] }));
     const visitors = daily.map((d) => d.visitors);
 
@@ -26,7 +28,7 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
                     <h1 className="text-2xl font-bold text-slate-900">{greeting()}, {admin?.name} 👋</h1>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button href="/admin/epaper" variant="light"><UploadIcon size={16} /> ই-পেপার</Button>
+                    {isSuper && admin.waiting > 0 && <Button href="/admin/approvals" variant="dark"><CheckIcon size={16} /> {bn(admin.waiting)}টি অনুমোদনের অপেক্ষায়</Button>}
                     <Button href="/admin/posts/create"><PlusIcon size={16} /> নতুন খবর</Button>
                 </div>
             </div>
@@ -41,14 +43,14 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
                 </StatCard>
                 <StatCard icon={NewsIcon} label="আজ প্রকাশিত খবর" value={bn(stats.posts_today)} hint={`মোট ${num(stats.posts_total)}টি খবর`} tone="red">
                     <div className="mt-3 flex h-9 items-end gap-1">
-                        {[6, 9, 4, 11, 8, 13, 10, 7, 12, 9, 14, 11, 8, 13].map((v, i) => (
-                            <span key={i} className="flex-1 rounded-t bg-red-100" style={{ height: `${v * 6}%` }} />
+                        {stats.posts_daily.map((v, i) => (
+                            <span key={i} title={`${bn(v)}টি খবর`} className="flex-1 rounded-t bg-red-200" style={{ height: `${Math.max(4, (v / most) * 100)}%` }} />
                         ))}
                     </div>
                 </StatCard>
                 <StatCard icon={GlobeIcon} label="এখন অনলাইনে" value={num(stats.online)} hint={<span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> লাইভ</span>} tone="green">
                     <p className="mt-3 text-xs text-slate-500">
-                        না-পড়া মেসেজ: <Link href="/admin/messages" className="font-semibold text-brand">{bn(stats.messages_unread)}টি</Link>
+                        না-পড়া মেসেজ: <Link href="/admin/messages" className="font-semibold text-brand">{bn(admin.unread_messages)}টি</Link>
                     </p>
                 </StatCard>
             </div>
@@ -56,7 +58,7 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
             {/* Monthly visitors */}
             <Card
                 className="mt-5"
-                title="এই মাসের ভিজিটর"
+                title="গত ৩০ দিনের ভিজিটর"
                 action={<Link href="/admin/analytics" className="text-sm font-semibold text-brand hover:underline">বিস্তারিত অ্যানালিটিক্স →</Link>}
             >
                 <div className="mb-4 flex flex-wrap gap-8">
@@ -73,7 +75,7 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
                     data={chart}
                     height={300}
                     series={[
-                        { key: 'visitors', label: 'এই মাস', color: SERIES[0], area: true },
+                        { key: 'visitors', label: 'এই ৩০ দিন', color: SERIES[0], area: true },
                         { key: 'previous', label: 'আগের ৩০ দিন', color: '#94a3b8', dashed: true },
                     ]}
                 />
@@ -102,7 +104,7 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
 
                 {/* Categories */}
                 <Card title="ক্যাটাগরি অনুযায়ী ভিউ">
-                    <BarList items={categories} valueKey="views" format={short} />
+                    {categories.length ? <BarList items={categories} valueKey="views" format={short} /> : <Empty>পাঠক আসা শুরু হলে এখানে দেখাবে।</Empty>}
                 </Card>
             </div>
 
@@ -165,12 +167,17 @@ export default function Dashboard({ stats, month, daily, topPosts, recentPosts, 
 
                     <Card title="দ্রুত কাজ">
                         <div className="grid grid-cols-2 gap-2 text-sm">
-                            {[
+                            {(isSuper ? [
                                 ['/admin/posts/create', 'নতুন খবর', PlusIcon],
                                 ['/admin/breaking', 'ব্রেকিং নিউজ', AlertIcon],
                                 ['/admin/epaper', 'ই-পেপার', PaperIcon],
                                 ['/admin/ads', 'বিজ্ঞাপন', EyeIcon],
-                            ].map(([href, label, Icon]) => (
+                            ] : [
+                                ['/admin/posts/create', 'নতুন খবর', PlusIcon],
+                                ['/admin/staff', 'রিপোর্টার', UsersIcon],
+                                ['/admin/categories', 'ক্যাটাগরি', PaperIcon],
+                                ['/admin/media', 'মিডিয়া', EyeIcon],
+                            ]).map(([href, label, Icon]) => (
                                 <Link key={href} href={href} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 hover:border-brand hover:text-brand">
                                     <Icon size={16} /> {label}
                                 </Link>

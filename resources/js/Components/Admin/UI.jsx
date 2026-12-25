@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
+import { Link } from '@inertiajs/react';
 import { bn } from '../../utils';
-import { ArrowDownIcon, ArrowUpIcon } from './AdminIcons';
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from './AdminIcons';
 
 /** 123456 → ১,২৩,৪৫৬ (Bangladeshi grouping) */
 export const num = (n) => bn(Math.round(n ?? 0).toLocaleString('en-IN'));
@@ -14,7 +15,7 @@ export function short(n) {
 
 export function Card({ title, action, children, className = '', bodyClass = 'p-5' }) {
     return (
-        <section className={`rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)] ${className}`}>
+        <section className={`min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)] ${className}`}>
             {title && (
                 <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
                     <h2 className="text-[15px] font-bold text-slate-800">{title}</h2>
@@ -110,6 +111,8 @@ export function Badge({ tone = 'slate', children }) {
 export const STATUS = {
     published: ['প্রকাশিত', 'green'],
     draft: ['খসড়া', 'slate'],
+    pending: ['অনুমোদনের অপেক্ষায়', 'blue'],
+    rejected: ['ফেরত এসেছে', 'red'],
     scheduled: ['নির্ধারিত সময়ে', 'amber'],
 };
 
@@ -118,14 +121,15 @@ export function StatusBadge({ status }) {
     return <Badge tone={tone}>{label}</Badge>;
 }
 
-export function Field({ label, hint, error, children, className = '' }) {
+/** `as="div"` for anything that is not a single input. */
+export function Field({ label, hint, error, children, className = '', as: Tag = 'label' }) {
     return (
-        <label className={`block ${className}`}>
+        <Tag className={`block ${className}`}>
             <span className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</span>
             {children}
             {hint && !error && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
             {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
-        </label>
+        </Tag>
     );
 }
 
@@ -161,19 +165,58 @@ export function Toggle({ checked, onChange, label }) {
     );
 }
 
-/** A form that posts to the demo-save endpoint (shows the "demo mode" notice). */
-export function DemoForm({ children, className = '' }) {
-    const form = useForm({});
+/** Window over the page; closes with Escape or a click outside. */
+export function Modal({ title, onClose, children, wide = false }) {
+    useEffect(() => {
+        const key = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', key);
+        return () => window.removeEventListener('keydown', key);
+    }, [onClose]);
     return (
-        <form
-            className={className}
-            onSubmit={(e) => {
-                e.preventDefault();
-                form.post('/admin/demo-save', { preserveScroll: true });
-            }}
-        >
-            {children(form.processing)}
-        </form>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+            <div role="dialog" aria-modal="true" aria-label={title} className={`mx-auto my-4 w-full rounded-xl bg-white shadow-2xl ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}>
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+                    <h2 className="min-w-0 truncate font-bold">{title}</h2>
+                    <button type="button" onClick={onClose} className="rounded-lg p-1.5 hover:bg-slate-100" aria-label="বন্ধ"><CloseIcon /></button>
+                </div>
+                <div className="p-5">{children}</div>
+            </div>
+        </div>
+    );
+}
+
+/** Page links of a Laravel paginator. */
+export function Pagination({ data }) {
+    if (data.last_page < 2) return null;
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-sm">
+            <span className="text-slate-500">{bn(data.from)}–{bn(data.to)} / {bn(data.total)}</span>
+            <div className="flex flex-wrap gap-1">
+                {data.links.map((l, i) => {
+                    const text = i === 0 ? '‹' : i === data.links.length - 1 ? '›' : bn(l.label);
+                    const cls = `grid h-8 min-w-8 place-items-center rounded-md px-2 font-semibold ${l.active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+                    return l.url ? <Link key={i} href={l.url} preserveState className={cls}>{text}</Link> : <span key={i} className={`${cls} opacity-40`}>{text}</span>;
+                })}
+            </div>
+        </div>
+    );
+}
+
+/** Photo of a person, or the first letter of the name. */
+export function Avatar({ person, size = 'h-9 w-9 text-sm' }) {
+    return person.photo
+        ? <img src={person.photo} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+        : <span className={`${size} grid shrink-0 place-items-center rounded-full bg-slate-200 font-bold text-slate-600`}>{[...(person.name || '?')][0].toUpperCase()}</span>;
+}
+
+/** 7, 30 or 90 days. */
+export function RangeTabs({ days, onChange }) {
+    return (
+        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" role="tablist" aria-label="সময়সীমা">
+            {[7, 30, 90].map((d) => (
+                <button key={d} role="tab" aria-selected={d === days} onClick={() => onChange(d)} className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${d === days ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{bn(d)} দিন</button>
+            ))}
+        </div>
     );
 }
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Bangla;
-use App\Support\DemoContent;
+use App\Support\News;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -26,9 +26,10 @@ class ArchiveController extends Controller
         return Inertia::render('Archive', [
             'date' => $date->toDateString(),
             'dateLabel' => Bangla::longDate($date),
+            'minDate' => News::firstDay(),
             'maxDate' => now()->toDateString(),
-            'items' => DemoContent::archive($date),
-            ...DemoContent::sidebar(),
+            'items' => News::archive($date),
+            ...News::sidebar(),
         ]);
     }
 }

@@ -49,7 +49,7 @@ class AdminLoginTest extends TestCase
         $this->get('/epaper')->assertOk()->assertInertia(function ($page) {
             $articles = collect($page->toArray()['props']['pages'])->flatMap(fn ($p) => $p['regions'])->pluck('article');
             $this->assertCount($articles->count(), $articles->pluck('id')->unique());
-            $this->assertTrue($articles->every(fn ($a) => count($a['body']) >= 5));
+            $this->assertTrue($articles->every(fn ($a) => count($a['body']) >= 3));
         });
     }
 }

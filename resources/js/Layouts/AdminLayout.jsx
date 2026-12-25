@@ -1,32 +1,39 @@
-import { useEffect, useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { bn } from '../utils';
+import { Avatar } from '../Components/Admin/UI';
 import {
     BellIcon, BoltIcon, ChartIcon, CheckIcon, CloseIcon, DashboardIcon, ExternalIcon, FileIcon, FolderIcon, ImageIcon,
-    LogoutIcon, MailIcon, MegaphoneIcon, MenuIcon, NewsIcon, PaperIcon, PlusIcon, SearchIcon, SettingsIcon, TagIcon,
+    LogoutIcon, MailIcon, MegaphoneIcon, MenuIcon, NewsIcon, PaperIcon, PlusIcon, SearchIcon, SettingsIcon, TagIcon, UsersIcon,
 } from '../Components/Admin/AdminIcons';
 
+const ADMINS = ['super_admin', 'admin'];
+const SUPER = ['super_admin'];
+
+/** `roles`: who sees the link (nobody named: everyone). The server checks it too. */
 const NAV = [
     { group: 'মূল', items: [
         { label: 'ড্যাশবোর্ড', href: '/admin', icon: DashboardIcon, exact: true },
-        { label: 'অ্যানালিটিক্স', href: '/admin/analytics', icon: ChartIcon },
+        { label: 'অ্যানালিটিক্স', href: '/admin/analytics', icon: ChartIcon, roles: ADMINS },
+        { label: 'অনুমোদন', href: '/admin/approvals', icon: CheckIcon, roles: SUPER, badge: 'waiting' },
     ] },
     { group: 'কনটেন্ট', items: [
-        { label: 'সব খবর', href: '/admin/posts', icon: NewsIcon, exact: true, also: '/admin/posts/' , not: '/admin/posts/create' },
+        { label: 'সব খবর', own: 'আমার খবর', href: '/admin/posts', icon: NewsIcon, exact: true, also: '/admin/posts/', not: '/admin/posts/create' },
         { label: 'নতুন খবর', href: '/admin/posts/create', icon: PlusIcon },
-        { label: 'ব্রেকিং নিউজ', href: '/admin/breaking', icon: BoltIcon },
-        { label: 'ক্যাটাগরি', href: '/admin/categories', icon: FolderIcon },
-        { label: 'ট্যাগ ও ট্রেন্ডিং', href: '/admin/tags', icon: TagIcon },
-        { label: 'ই-পেপার', href: '/admin/epaper', icon: PaperIcon },
-        { label: 'মিডিয়া', href: '/admin/media', icon: ImageIcon },
+        { label: 'ব্রেকিং নিউজ', href: '/admin/breaking', icon: BoltIcon, roles: SUPER },
+        { label: 'ক্যাটাগরি', href: '/admin/categories', icon: FolderIcon, roles: ADMINS },
+        { label: 'ট্যাগ ও ট্রেন্ডিং', href: '/admin/tags', icon: TagIcon, roles: ADMINS },
+        { label: 'ই-পেপার', href: '/admin/epaper', icon: PaperIcon, roles: SUPER },
+        { label: 'মিডিয়া', own: 'আমার ছবি', href: '/admin/media', icon: ImageIcon },
     ] },
-    { group: 'আয়', items: [
-        { label: 'বিজ্ঞাপন', href: '/admin/ads', icon: MegaphoneIcon },
+    { group: 'মানুষ', items: [
+        { label: 'রিপোর্টার', href: '/admin/staff', icon: UsersIcon, roles: ADMINS },
+        { label: 'মেসেজ', href: '/admin/messages', icon: MailIcon, roles: ADMINS, badge: 'unread_messages' },
     ] },
     { group: 'সাইট', items: [
-        { label: 'পেজ', href: '/admin/pages', icon: FileIcon },
-        { label: 'মেসেজ', href: '/admin/messages', icon: MailIcon, badge: 'unread' },
-        { label: 'সেটিংস', href: '/admin/settings', icon: SettingsIcon },
+        { label: 'বিজ্ঞাপন', href: '/admin/ads', icon: MegaphoneIcon, roles: SUPER },
+        { label: 'পেজ', href: '/admin/pages', icon: FileIcon, roles: SUPER },
+        { label: 'সেটিংস', href: '/admin/settings', icon: SettingsIcon, roles: SUPER },
     ] },
 ];
 
@@ -39,7 +46,8 @@ function isActive(item, url) {
 
 function Sidebar({ onClose }) {
     const { url, props } = usePage();
-    const { site, adminUnread } = props;
+    const { site, admin } = props;
+    const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(admin?.role)) })).filter((g) => g.items.length);
     return (
         <div className="flex h-full flex-col bg-[#0f172a] text-slate-300">
             <div className="flex h-16 items-center justify-between gap-2 border-b border-white/10 px-5">
@@ -54,12 +62,12 @@ function Sidebar({ onClose }) {
                 )}
             </div>
             <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4" aria-label="অ্যাডমিন মেনু">
-                {NAV.map((g) => (
+                {groups.map((g) => (
                     <div key={g.group} className="mb-5">
                         <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.group}</p>
                         {g.items.map((item) => {
                             const active = isActive(item, url);
-                            const count = item.badge === 'unread' ? adminUnread : 0;
+                            const count = item.badge ? admin?.[item.badge] : 0;
                             return (
                                 <Link
                                     key={item.href}
@@ -69,7 +77,7 @@ function Sidebar({ onClose }) {
                                 >
                                     {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-brand" />}
                                     <item.icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
-                                    {item.label}
+                                    {admin?.role === 'reporter' && item.own ? item.own : item.label}
                                     {count > 0 && <span className="ml-auto rounded-full bg-brand px-1.5 text-xs font-bold text-white">{bn(count)}</span>}
                                 </Link>
                             );
@@ -88,26 +96,71 @@ function Toast() {
     const { flash } = usePage().props;
     const [msg, setMsg] = useState(null);
     useEffect(() => {
-        if (!flash?.success) return;
-        setMsg(flash.success);
-        const t = setTimeout(() => setMsg(null), 4000);
+        if (!flash?.success && !flash?.error) return;
+        setMsg(flash);
+        const t = setTimeout(() => setMsg(null), flash.error ? 9000 : 5000);
         return () => clearTimeout(t);
     }, [flash]);
     if (!msg) return null;
     return (
-        <div role="status" className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-2xl">
-            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500"><CheckIcon size={13} strokeWidth={3} /></span>
-            {msg}
+        <div role={msg.error ? 'alert' : 'status'} className="fixed bottom-5 right-5 z-[60] flex max-w-sm items-start gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-2xl">
+            <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${msg.error ? 'bg-rose-500' : 'bg-emerald-500'}`}>{msg.error ? <CloseIcon size={13} strokeWidth={3} /> : <CheckIcon size={13} strokeWidth={3} />}</span>
+            {msg.error || msg.success}
             <button onClick={() => setMsg(null)} className="ml-1 text-slate-400 hover:text-white" aria-label="বন্ধ"><CloseIcon size={16} /></button>
         </div>
     );
 }
 
+const DOT = { submitted: 'bg-blue-500', approved: 'bg-emerald-500', rejected: 'bg-rose-500' };
+
+/** Notifications. The number is asked again every minute. */
+function Bell({ admin }) {
+    const [open, setOpen] = useState(false);
+    const box = useRef(null);
+    useEffect(() => {
+        if (!open) return;
+        const away = (e) => !box.current?.contains(e.target) && setOpen(false);
+        document.addEventListener('mousedown', away);
+        return () => document.removeEventListener('mousedown', away);
+    }, [open]);
+    return (
+        <div ref={box} className="relative">
+            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`নোটিফিকেশন, ${bn(admin.unread)}টি নতুন`} className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+                <BellIcon />
+                {admin.unread > 0 && <span className="absolute right-0 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white ring-2 ring-white">{admin.unread > 9 ? '৯+' : bn(admin.unread)}</span>}
+            </button>
+            {open && (
+                <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[360px]">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <b className="text-sm">নোটিফিকেশন</b>
+                        {admin.unread > 0 && <button onClick={() => router.post('/admin/notices/read', {}, { preserveScroll: true, preserveState: true })} className="text-xs text-brand hover:underline">সব পড়া হয়েছে</button>}
+                    </div>
+                    <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
+                        {admin.notices.map((n) => (
+                            <li key={n.id}>
+                                <Link href={`/admin/notices/${n.id}`} onClick={() => setOpen(false)} className={`flex gap-3 px-4 py-3 text-sm hover:bg-slate-50 ${n.read ? '' : 'bg-blue-50/60'}`}>
+                                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[n.type] ?? 'bg-slate-400'}`} />
+                                    <span className="min-w-0">
+                                        <span className={`block ${n.read ? '' : 'font-bold'}`}>{n.title}</span>
+                                        <span className="line-clamp-2 text-xs text-slate-600">{n.text}</span>
+                                        <span className="text-[11px] text-slate-400">{n.time}</span>
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                        {admin.notices.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">কোনো নোটিফিকেশন নেই।</li>}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function AdminLayout({ title, children }) {
-    const { admin, site, adminUnread } = usePage().props;
+    const { admin, site } = usePage().props;
+    usePoll(60000, { only: ['admin'] });
     const [open, setOpen] = useState(false);
     const [menu, setMenu] = useState(false);
-    const initial = (admin?.name || 'A').charAt(0).toUpperCase();
 
     return (
         <div className="min-h-screen bg-[#f4f6fa] font-body text-slate-800">
@@ -127,9 +180,6 @@ export default function AdminLayout({ title, children }) {
             )}
 
             <div className="lg:pl-64">
-                <div className="bg-amber-50 px-4 py-1.5 text-center text-xs text-amber-800">
-                    ডেমো মোড: সংখ্যাগুলো নমুনা, আর পরিবর্তন এখনো সেভ হয় না।
-                </div>
                 <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
                     <button onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-slate-100 lg:hidden" aria-label="মেনু">
                         <MenuIcon />
@@ -149,22 +199,19 @@ export default function AdminLayout({ title, children }) {
                         <Link href="/admin/posts/create" className="hidden h-9 items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-dark sm:inline-flex">
                             <PlusIcon size={16} /> নতুন খবর
                         </Link>
-                        <Link href="/admin/messages" className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="মেসেজ">
-                            <BellIcon />
-                            {adminUnread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
-                        </Link>
+                        {admin && <Bell admin={admin} />}
                         <div className="relative">
                             <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-lg p-1 pr-2 hover:bg-slate-100" aria-expanded={menu}>
-                                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-sm font-bold text-white">{initial}</span>
+                                {admin && <Avatar person={admin} size="h-8 w-8 text-sm" />}
                                 <span className="hidden text-left leading-tight sm:block">
                                     <span className="block text-sm font-semibold">{admin?.name}</span>
-                                    <span className="block text-[11px] text-slate-500">{admin?.role}</span>
+                                    <span className="block text-[11px] text-slate-500">{admin?.role_label}</span>
                                 </span>
                             </button>
                             {menu && (
                                 <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl" onMouseLeave={() => setMenu(false)}>
                                     <p className="truncate px-3 py-2 text-xs text-slate-500">{admin?.email}</p>
-                                    <Link href="/admin/settings" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><SettingsIcon size={16} /> সেটিংস</Link>
+                                    <Link href="/admin/profile" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><UsersIcon size={16} /> আমার প্রোফাইল</Link>
                                     <Link href="/admin/logout" method="post" as="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50">
                                         <LogoutIcon size={16} /> লগআউট
                                     </Link>

@@ -78,6 +78,20 @@ class Bangla
         return self::digits($l - intdiv(709 * $month, 24)).' '.$names[$month].' '.self::digits(30 * $n + $j - 30);
     }
 
+    /** ৫ মিনিট আগে; older than a week: the date */
+    public static function ago(CarbonInterface $date): string
+    {
+        $minutes = (int) $date->diffInMinutes(now(), true);
+
+        return match (true) {
+            $minutes < 1 => 'এইমাত্র',
+            $minutes < 60 => self::digits($minutes).' মিনিট আগে',
+            $minutes < 1440 => self::digits(intdiv($minutes, 60)).' ঘণ্টা আগে',
+            $minutes < 10080 => self::digits(intdiv($minutes, 1440)).' দিন আগে',
+            default => self::date($date),
+        };
+    }
+
     /** ০৪ ডিসেম্বর ২০২৬, ০৯:১৪ পিএম */
     public static function dateTime(CarbonInterface $date): string
     {

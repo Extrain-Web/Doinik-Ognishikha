@@ -31,12 +31,14 @@ return [
     'locale' => 'bn',
 
     // Path inside /public, e.g. "images/logo.png". Null = text wordmark of `name`.
-    'logo' => null,
+    'logo' => env('SITE_LOGO'),
     'logo_footer' => null,
     'favicon' => null,
 
     // Printed-style masthead of the e-paper. Empty parts are left out.
     'epaper' => [
+        // true: only uploaded pages, no automatic e-paper on days without them
+        'upload_only' => false,
         'logo' => env('EPAPER_LOGO'), // path inside /public; also the faint page background
         'website' => env('EPAPER_WEBSITE'),
         'city' => env('EPAPER_CITY', 'ঢাকা'),
@@ -76,36 +78,21 @@ return [
         ['label' => 'ই-পেপার', 'url' => '/epaper'],
     ],
 
-    // Main navigation. `children` makes a dropdown.
-    'menu' => [
-        ['label' => 'সর্বশেষ', 'url' => '/category/latest'],
-        ['label' => 'জাতীয়', 'url' => '/category/national'],
-        ['label' => 'রাজনীতি', 'url' => '/category/politics'],
-        ['label' => 'অর্থনীতি', 'url' => '/category/economy'],
-        ['label' => 'আন্তর্জাতিক', 'url' => '/category/international'],
-        ['label' => 'সারাদেশ', 'url' => '/category/country', 'children' => [
-            ['label' => 'ঢাকা', 'url' => '/category/dhaka'],
-            ['label' => 'চট্টগ্রাম', 'url' => '/category/chattogram'],
-            ['label' => 'রাজশাহী', 'url' => '/category/rajshahi'],
-            ['label' => 'খুলনা', 'url' => '/category/khulna'],
-            ['label' => 'বরিশাল', 'url' => '/category/barishal'],
-            ['label' => 'সিলেট', 'url' => '/category/sylhet'],
-            ['label' => 'রংপুর', 'url' => '/category/rangpur'],
-            ['label' => 'ময়মনসিংহ', 'url' => '/category/mymensingh'],
-        ]],
-        ['label' => 'খেলা', 'url' => '/category/sports'],
-        ['label' => 'বিনোদন', 'url' => '/category/entertainment'],
-        ['label' => 'আরও', 'url' => '#', 'children' => [
-            ['label' => 'ইসলাম ও জীবন', 'url' => '/category/religion'],
-            ['label' => 'শিক্ষাঙ্গন', 'url' => '/category/education'],
-            ['label' => 'স্বাস্থ্য', 'url' => '/category/health'],
-            ['label' => 'বিজ্ঞান ও প্রযুক্তি', 'url' => '/category/tech'],
-            ['label' => 'প্রবাস', 'url' => '/category/probash'],
-            ['label' => 'ভিডিও', 'url' => '/category/video'],
-            ['label' => 'ছবি', 'url' => '/category/photo'],
-            ['label' => 'মতামত', 'url' => '/category/opinion'],
-        ]],
+    // The main navigation is built from the categories (Admin > ক্যাটাগরি), see SiteSettings::menu().
+
+    // Words in the trending bar of the homepage.
+    'trending' => ['শীত', 'ডেঙ্গু', 'স্বর্ণের দাম', 'বিদ্যুৎ', 'রপ্তানি', 'ক্রিকেট', 'নির্বাচন', 'শিক্ষা'],
+
+    // Search engines and statistics. Empty parts are left out of the page.
+    'seo' => [
+        'description' => null, // empty: the tagline
+        'google_analytics' => null, // G-XXXXXXX
+        'facebook_pixel' => null,
+        'google_verification' => null,
     ],
+
+    // Sample news on a new install (read once, by the migration).
+    'demo_content' => env('DEMO_CONTENT', true),
 
     'footer_links' => [
         ['label' => 'আমাদের সম্পর্কে', 'url' => '/about'],
