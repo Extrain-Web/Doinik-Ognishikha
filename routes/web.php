@@ -62,6 +62,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('posts/{id}', [PostController::class, 'update'])->whereNumber('id')->name('posts.update');
         Route::delete('posts/{id}', [PostController::class, 'destroy'])->whereNumber('id')->name('posts.destroy');
         Route::delete('posts/{id}/revision', [PostController::class, 'discard'])->whereNumber('id')->name('posts.discard');
+        Route::get('news-cards', [PostController::class, 'cards'])->name('cards');
         Route::get('media', [MediaController::class, 'index'])->name('media');
         Route::post('media', [MediaController::class, 'store'])->middleware('throttle:120,1')->name('media.store');
         Route::delete('media/{id}', [MediaController::class, 'destroy'])->whereNumber('id')->name('media.destroy');

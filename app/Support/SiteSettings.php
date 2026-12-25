@@ -15,7 +15,7 @@ use Throwable;
  */
 class SiteSettings
 {
-    public const CACHE_KEY = 'site_settings';
+    public const CACHE_KEY = 'site_settings_v2';
 
     public static function all(): array
     {
@@ -26,15 +26,17 @@ class SiteSettings
                 ':year' => Bangla::digits(date('Y')),
                 ':name' => $settings['name'],
             ]);
-            $settings['logo'] = self::asset($settings['logo']);
-            $settings['logo_footer'] = self::asset($settings['logo_footer']) ?? $settings['logo'];
-            $settings['epaper']['logo'] = self::asset($settings['epaper']['logo']);
-            $settings['favicon'] = self::asset($settings['favicon']);
             $settings['menu'] = self::menu();
             unset($settings['demo_content']);
 
             return $settings;
         });
+
+        // Full addresses of pictures: not cached, because they carry the domain of this visit
+        $settings['logo'] = self::asset($settings['logo']);
+        $settings['logo_footer'] = self::asset($settings['logo_footer']) ?? $settings['logo'];
+        $settings['epaper']['logo'] = self::asset($settings['epaper']['logo']);
+        $settings['favicon'] = self::asset($settings['favicon']);
 
         // Ads with a start or end date: not part of the cached copy
         $today = now()->toDateString();

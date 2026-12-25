@@ -334,4 +334,24 @@ class NewsroomTest extends TestCase
             $this->assertSame(200, $this->get($url)->status(), $url);
         }
     }
+
+    public function test_news_card_page_offers_a_reporter_only_their_own_news(): void
+    {
+        $this->get('/admin/news-cards')->assertRedirect('/admin/login');
+        $reporter = $this->person('reporter');
+        $this->as($reporter)->post('/admin/posts', $this->story())->assertSessionHasNoErrors();
+        $own = Post::where('reporter_id', $reporter->id)->value('id');
+
+        $this->as($reporter)->get('/admin/news-cards')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Admin/NewsCards')->has('posts.data', 1)->where('posts.data.0.id', $own)->has('posts.data.0.date'));
+        $this->get('/admin/news-cards?q=zzzz')->assertInertia(fn ($page) => $page->has('posts.data', 0));
+    }
+
+    public function test_logo_follows_the_domain_of_the_visit(): void
+    {
+        config(['site.logo' => 'images/logo.svg']);
+        foreach (['http://one.test', 'http://www.two.test'] as $domain) {
+            $this->get("$domain/")->assertInertia(fn ($page) => $page->where('site.logo', "$domain/images/logo.svg"));
+        }
+    }
 }

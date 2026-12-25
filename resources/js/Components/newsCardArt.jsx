@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { bn } from '../utils';
+import { CLASSIC } from './newsCardClassic';
 
 const W = 1080;
 const BRAND = 'var(--color-brand)';
@@ -428,6 +429,7 @@ export const DESIGNS = [
     { key: 'bold', name: 'লাল কাট', Art: Bold },
     { key: 'statement', name: 'ব্যক্তি ও উক্তি', Art: Statement },
     { key: 'paper', name: 'ছেঁড়া কাগজ', Art: Paper },
+    ...CLASSIC,
 ];
 
 /** Words of the headline to colour at first: the quoted part, or the shorter side of a comma or colon. */

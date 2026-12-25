@@ -3,7 +3,7 @@ import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { bn } from '../utils';
 import { Avatar } from '../Components/Admin/UI';
 import {
-    BellIcon, BoltIcon, ChartIcon, CheckIcon, CloseIcon, DashboardIcon, ExternalIcon, FileIcon, FolderIcon, ImageIcon,
+    BellIcon, BoltIcon, CardIcon, ChartIcon, CheckIcon, CloseIcon, DashboardIcon, ExternalIcon, FileIcon, FolderIcon, ImageIcon,
     LogoutIcon, MailIcon, MegaphoneIcon, MenuIcon, NewsIcon, PaperIcon, PlusIcon, SearchIcon, SettingsIcon, TagIcon, UsersIcon,
 } from '../Components/Admin/AdminIcons';
 
@@ -20,6 +20,7 @@ const NAV = [
     { group: 'কনটেন্ট', items: [
         { label: 'সব খবর', own: 'আমার খবর', href: '/admin/posts', icon: NewsIcon, exact: true, also: '/admin/posts/', not: '/admin/posts/create' },
         { label: 'নতুন খবর', href: '/admin/posts/create', icon: PlusIcon },
+        { label: 'নিউজ কার্ড', href: '/admin/news-cards', icon: CardIcon },
         { label: 'ব্রেকিং নিউজ', href: '/admin/breaking', icon: BoltIcon, roles: SUPER },
         { label: 'ক্যাটাগরি', href: '/admin/categories', icon: FolderIcon, roles: ADMINS },
         { label: 'ট্যাগ ও ট্রেন্ডিং', href: '/admin/tags', icon: TagIcon, roles: ADMINS },

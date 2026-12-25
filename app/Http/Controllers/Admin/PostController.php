@@ -60,6 +60,25 @@ class PostController extends Controller
         ]);
     }
 
+    /** News card designs, with the newsroom's stories to put in them. */
+    public function cards(Request $request): Response
+    {
+        $q = trim($request->string('q')->toString());
+        $posts = Post::for($request->user())
+            ->when($q !== '', fn ($query) => News::matching($query, $q))
+            ->with('category')
+            ->orderByRaw('coalesce(published_at, created_at) desc')->orderByDesc('id')
+            ->paginate(8)->withQueryString();
+
+        return Inertia::render('Admin/NewsCards', [
+            'posts' => $posts->through(fn ($p) => [
+                'id' => $p->id, 'title' => $p->title, 'image' => $p->photo(), 'category' => $p->category->label,
+                'date' => Bangla::date($p->published_at ?? $p->created_at),
+            ]),
+            'q' => $q,
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         return $this->form($request, null);
