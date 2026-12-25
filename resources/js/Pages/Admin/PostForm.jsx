@@ -323,7 +323,7 @@ export default function PostForm({ post, categories, reporters }) {
             </div>
             <div className="mt-5 flex justify-end gap-2">{buttons}</div>
 
-            {card && <NewsCard item={{ id: post?.id ?? 'new', title: d.title, image: d.image || '/images/no-photo.svg', category: category || site.name, date: post ? post.time.split(',')[0] : today }} onClose={() => setCard(false)} />}
+            {card && <NewsCard edit item={{ id: post?.id ?? 'new', title: d.title, image: d.image || '/images/no-photo.svg', category: category || site.name, date: post ? post.time.split(',')[0] : today }} onClose={() => setCard(false)} />}
         </AdminLayout>
     );
 }

@@ -19,9 +19,10 @@ const dataUrl = async (url) => {
 
 /** The page's web fonts as @font-face rules with the files inside. */
 let fontRules;
-async function fontCss() {
-    const sheets = [...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis.com"]')];
-    const css = (await Promise.all(sheets.map((l) => fetch(l.href).then((r) => r.text())))).join('\n');
+let fontKey;
+const fontSheets = () => [...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis.com"]')].map((l) => l.href);
+async function fontCss(sheets) {
+    const css = (await Promise.all(sheets.map((href) => fetch(href).then((r) => r.text())))).join('\n');
     // Only the Bangla and basic Latin parts are used
     const faces = (css.match(/@font-face\s*{[^}]*}/g) ?? []).filter((f) => /U\+(0?980|0000-00FF)/i.test(f) || !f.includes('unicode-range'));
     const files = new Map();
@@ -45,12 +46,16 @@ async function toCanvas(svg, scale) {
         }),
     );
 
-    fontRules ??= fontCss().catch((e) => {
+    // Fonts may be added later, such as those of the news card
+    const sheets = fontSheets();
+    if (fontKey !== sheets.join()) fontRules = undefined;
+    fontKey = sheets.join();
+    fontRules ??= fontCss(sheets).catch((e) => {
         fontRules = undefined;
         throw e;
     });
     const root = getComputedStyle(document.documentElement);
-    const vars = ['--font-heading', '--font-body', '--color-brand'].map((v) => `${v}:${root.getPropertyValue(v)}`).join(';');
+    const vars = ['--font-heading', '--font-body', '--color-brand', '--color-brand-dark'].map((v) => `${v}:${root.getPropertyValue(v)}`).join(';');
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
     style.textContent = `${await fontRules}\nsvg{${vars}}`;
     copy.prepend(style);

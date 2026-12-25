@@ -1,51 +1,88 @@
 /*
- * News card (photocard) of a story for Facebook and other social pages:
- * a 1080 × 1080 picture with photo, headline, date and the newspaper's name.
+ * News card (photocard) of a story for Facebook and other social pages. Choose a
+ * design and a size, touch words to colour them, save as a picture.
+ * `edit`: the newsroom may also shorten the headline. Readers may not: a card
+ * carries the newspaper's name, so its words must be the published ones.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { downloadSvg } from './epaperDownload';
-import { breakLines, useFontsReady } from './epaperType';
+import { CardArt, DESIGNS, keyWords, useCardFonts } from './newsCardArt';
 
-const SIZE = 1080;
-const PHOTO = 620;
-const HEAD = { fontFamily: 'var(--font-heading)', fontWeight: 700 };
-const BOLD = { fontFamily: 'var(--font-body)', fontWeight: 600 };
-const BRAND = 'var(--color-brand)';
+const SIZES = [[1080, 'চারকোনা'], [1350, 'লম্বা']];
+const FOCUS = [['xMidYMid', 'মাঝ'], ['xMinYMid', 'বাঁ'], ['xMaxYMid', 'ডান'], ['xMidYMin', 'উপর'], ['xMidYMax', 'নিচ']];
+const KEY = 'news-card-design';
 
-/** The largest headline that fits the white part in at most four lines. */
-function fit(title) {
-    for (const size of [68, 62, 56, 50, 45, 40]) {
-        const lines = breakLines(title, SIZE - 130, size, 'heading').map((l) => l.text);
-        if (lines.length * size * 1.36 <= 258) return { size, lines };
+const saved = () => {
+    try {
+        return localStorage.getItem(KEY);
+    } catch {
+        return null;
     }
-    const lines = breakLines(title, SIZE - 130, 40, 'heading').map((l) => l.text);
-    return { size: 40, lines: lines.length > 4 ? [...lines.slice(0, 3), `${lines[3]}…`] : lines };
+};
+
+function Choice({ label, options, value, onChange }) {
+    return (
+        <div>
+            <p className="mb-1.5 text-sm font-semibold">{label}</p>
+            <div className="flex flex-wrap gap-1.5">
+                {options.map(([key, name]) => (
+                    <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={key === value} className={`h-9 rounded border px-3 text-sm ${key === value ? 'border-brand bg-brand font-semibold text-white' : 'border-slate-300 bg-white hover:border-brand'}`}>{name}</button>
+                ))}
+            </div>
+        </div>
+    );
 }
 
 /** item: { id, title, image, category, date } */
-export default function NewsCard({ item, onClose }) {
+export default function NewsCard({ item, onClose, edit = false }) {
     const { site } = usePage().props;
     const svg = useRef(null);
-    const version = useFontsReady();
+    const [ready, ensureFonts] = useCardFonts();
+    const [design, setDesign] = useState(() => DESIGNS.find((d) => d.key === saved())?.key ?? DESIGNS[0].key);
+    const [height, setHeight] = useState(1080);
+    const [focus, setFocus] = useState('xMidYMid');
+    const [title, setTitle] = useState(item.title);
+    const [highlight, setHighlight] = useState(() => keyWords(item.title));
     const [state, setState] = useState(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- version: measure again when the fonts arrive
-    const head = useMemo(() => fit(item.title), [item.title, version]);
-    const chip = useMemo(() => (breakLines(item.category, 900, 30, 'body')[0]?.width ?? 120) + 52, [item.category, version]); // eslint-disable-line react-hooks/exhaustive-deps
-    const lh = head.size * 1.36;
-    const top = 690 + (258 - head.lines.length * lh) / 2 + head.size;
-    const website = window.location.host.replace(/^www\./, '');
+
+    const text = title.trim() || item.title;
+    const words = text.split(/\s+/).filter(Boolean);
+    const card = useMemo(() => ({
+        title: text, highlight, focus, image: item.image, category: item.category, date: item.date,
+        website: site.epaper?.website || window.location.host.replace(/^www\./, ''), logo: site.logo, name: site.name,
+    }), [text, highlight, focus, item, site]);
 
     useEffect(() => {
         const key = (e) => e.key === 'Escape' && onClose();
+        const before = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', key);
-        return () => window.removeEventListener('keydown', key);
+        return () => {
+            document.body.style.overflow = before;
+            window.removeEventListener('keydown', key);
+        };
     }, [onClose]);
 
+    const choose = (key) => {
+        setDesign(key);
+        try {
+            localStorage.setItem(KEY, key);
+        } catch {
+            /* only a convenience */
+        }
+    };
+    const toggle = (i) => setHighlight((old) => {
+        const next = new Set(old);
+        if (!next.delete(i)) next.add(i);
+        return next;
+    });
     const save = async () => {
         setState('saving');
         try {
-            await downloadSvg(svg.current, `news-card-${item.id}`, 'png', 1);
+            if (!(await ensureFonts())) throw new Error('fonts');
+            await new Promise((resolve) => setTimeout(resolve, 50)); // drawn again when they arrived just now
+            await downloadSvg(svg.current, `news-card-${item.id}-${design}`, 'png', 1);
             setState(null);
         } catch (e) {
             console.error(e);
@@ -54,37 +91,48 @@ export default function NewsCard({ item, onClose }) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-            <div role="dialog" aria-modal="true" aria-label="নিউজ কার্ড" className="mx-auto w-full max-w-[540px] rounded-lg bg-white p-4 text-slate-900 shadow-2xl">
-                <svg ref={svg} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block w-full border border-slate-200" role="img" aria-label={item.title}>
-                    <rect width={SIZE} height={SIZE} fill="#fff" />
-                    <rect width={SIZE} height={PHOTO} fill="#d9dde3" />
-                    <image href={item.image} width={SIZE} height={PHOTO} preserveAspectRatio="xMidYMid slice" />
-                    <rect y={PHOTO} width={SIZE} height={10} fill={BRAND} />
-
-                    {/* Category on the edge of the photo, date beside it */}
-                    <rect x={(SIZE - chip) / 2} y={PHOTO - 26} width={chip} height={62} rx={31} fill={BRAND} stroke="#fff" strokeWidth={5} />
-                    <text x={SIZE / 2} y={PHOTO + 15} textAnchor="middle" fontSize={30} fill="#fff" style={BOLD}>{item.category}</text>
-
-                    <text textAnchor="middle" fontSize={head.size} fill="#111" style={HEAD}>
-                        {head.lines.map((l, i) => <tspan key={i} x={SIZE / 2} y={top + i * lh}>{l}</tspan>)}
-                    </text>
-
-                    {/* Newspaper */}
-                    <rect y={964} width={SIZE} height={116} fill="#14181f" />
-                    <rect y={964} width={14} height={116} fill={BRAND} />
-                    {site.logo_footer
-                        ? <image href={site.logo_footer} x={44} y={984} width={420} height={76} preserveAspectRatio="xMinYMid meet" />
-                        : <text x={44} y={1036} fontSize={46} fill="#fff" style={HEAD}>{site.name}</text>}
-                    <text x={SIZE - 44} y={1014} textAnchor="end" fontSize={27} fill="#fff" style={BOLD}>{item.date}</text>
-                    <text x={SIZE - 44} y={1052} textAnchor="end" fontSize={25} fill="#c4cad3" style={BOLD}>{website}</text>
-                </svg>
-
-                <div className="mt-4 flex items-center gap-2">
-                    <button onClick={save} disabled={state === 'saving'} className="h-11 flex-1 rounded bg-brand font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{state === 'saving' ? 'তৈরি হচ্ছে...' : 'ডাউনলোড করুন'}</button>
-                    <button onClick={onClose} className="h-11 rounded border border-slate-300 px-5 hover:border-slate-500">বন্ধ</button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-2 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+            <div role="dialog" aria-modal="true" aria-label="নিউজ কার্ড" className="mx-auto w-full max-w-[1000px] rounded-lg bg-white text-slate-900 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                    <h2 className="text-lg font-bold">নিউজ কার্ড</h2>
+                    <button onClick={onClose} aria-label="বন্ধ করুন" className="grid h-9 w-9 place-items-center rounded text-2xl leading-none text-slate-500 hover:bg-slate-100">×</button>
                 </div>
-                {state === 'failed' && <p className="mt-2 text-sm text-rose-600">কার্ডটি তৈরি করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</p>}
+                <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_360px]">
+                    <div className="flex items-start justify-center rounded bg-slate-100 p-2 sm:p-4">
+                        <CardArt key={ready} ref={svg} design={design} c={{ ...card, H: height }} className="block shadow-lg" style={{ width: `min(100%, 600px, ${(78 * 1080) / height}vh)` }} />
+                    </div>
+                    <div className="space-y-4">
+                        <div>
+                            <p className="mb-1.5 text-sm font-semibold">ডিজাইন</p>
+                            <div className="grid grid-cols-5 gap-2 md:grid-cols-3">
+                                {DESIGNS.map((d) => (
+                                    <button key={d.key} type="button" onClick={() => choose(d.key)} aria-pressed={d.key === design} aria-label={d.name} className={`overflow-hidden rounded border-2 ${d.key === design ? 'border-brand' : 'border-slate-200 hover:border-slate-400'}`}>
+                                        <CardArt key={ready} design={d.key} c={{ ...card, H: 1080 }} className="pointer-events-none block w-full" />
+                                        <span className={`block truncate py-0.5 text-center text-xs ${d.key === design ? 'bg-brand text-white' : ''}`}>{d.name}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {edit && (
+                            <label className="block">
+                                <span className="mb-1.5 block text-sm font-semibold">কার্ডের শিরোনাম</span>
+                                <textarea rows={2} maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); setHighlight(keyWords(e.target.value)); }} className="w-full rounded border border-slate-300 px-3 py-2 outline-none focus:border-brand" />
+                            </label>
+                        )}
+                        <div>
+                            <p className="mb-1.5 text-sm font-semibold">যে শব্দ রঙিন হবে, তাতে চাপ দিন</p>
+                            <div className="flex flex-wrap gap-1">
+                                {words.map((w, i) => (
+                                    <button key={i} type="button" onClick={() => toggle(i)} aria-pressed={highlight.has(i)} className={`rounded border px-2 py-1 text-sm ${highlight.has(i) ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-slate-200 hover:border-slate-400'}`}>{w}</button>
+                                ))}
+                            </div>
+                        </div>
+                        <Choice label="মাপ" options={SIZES} value={height} onChange={setHeight} />
+                        <Choice label="ছবির কোন দিক দেখাবে" options={FOCUS} value={focus} onChange={setFocus} />
+                        <button onClick={save} disabled={state === 'saving'} className="h-12 w-full rounded bg-brand text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{state === 'saving' ? 'তৈরি হচ্ছে...' : 'ডাউনলোড করুন'}</button>
+                        {state === 'failed' && <p role="alert" className="text-sm text-rose-600">কার্ডটি তৈরি করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</p>}
+                    </div>
+                </div>
             </div>
         </div>
     );

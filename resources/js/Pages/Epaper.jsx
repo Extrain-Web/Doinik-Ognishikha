@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
+import { MobileDrawer } from '../Layouts/Header';
 import EpaperClip from '../Components/EpaperClip';
 import EpaperPage from '../Components/EpaperPage';
 import { storyParts } from '../Components/Crop';
 import { downloadPages, downloadSvg } from '../Components/epaperDownload';
 import DatePick from '../Components/DatePick';
-import { CheckIcon, ChevronLeft, ChevronRight, DownloadIcon, LinkIcon, MinusIcon, PlusIcon, SocialIcons } from '../Components/Icons';
+import { CheckIcon, ChevronLeft, ChevronRight, DownloadIcon, LinkIcon, MenuIcon, MinusIcon, PlusIcon, SocialIcons } from '../Components/Icons';
 import { bn } from '../utils';
 
 function shift(date, days) {
@@ -36,6 +37,30 @@ function Zoom({ width, children }) {
     return <div className="overflow-auto max-h-[85vh]"><div style={{ width: `${width}%` }}>{children}</div></div>;
 }
 
+/** The only bar above the paper: the printed page already carries the newspaper's own name. */
+function TopBar({ dateLabel, children }) {
+    const [menu, setMenu] = useState(false);
+    return (
+        <>
+            <header className="sticky top-0 z-30 border-b border-t-4 border-line border-t-brand bg-white">
+                <div className="mx-auto flex min-h-14 w-full max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4">
+                    <button onClick={() => setMenu(true)} aria-label="মেনু" className="hover:text-brand"><MenuIcon width={24} height={24} /></button>
+                    <h1 className="text-xl font-bold text-brand">ই-পেপার</h1>
+                    {dateLabel && <span className="hidden text-sm text-muted lg:inline">{dateLabel}</span>}
+                    <div className="ml-auto flex items-center gap-1 sm:gap-2">
+                        {children}
+                        <a href="/" title="মূল সাইট" aria-label="মূল সাইট" className="flex h-9 items-center gap-1.5 border border-line bg-white px-2 text-sm hover:border-brand hover:text-brand sm:px-2.5">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500" /></svg>
+                            <span className="hidden md:inline">মূল সাইট</span>
+                        </a>
+                    </div>
+                </div>
+            </header>
+            <MobileDrawer open={menu} onClose={() => setMenu(false)} />
+        </>
+    );
+}
+
 /** « ১ ২ ৩ » */
 function Pager({ pages, page, onGo }) {
     const box = 'grid h-9 min-w-9 place-items-center border px-1 text-sm font-semibold disabled:pointer-events-none disabled:opacity-35';
@@ -56,10 +81,10 @@ export default function Epaper(props) {
     const { date, dateLabel, minDate, maxDate, days, pages } = props;
     if (pages.length) return <Edition key={date} {...props} />;
     return (
-        <MainLayout>
+        <MainLayout bare>
             <Head title={`ই-পেপার: ${dateLabel}`} />
+            <TopBar />
             <div className="container-news py-20 text-center">
-                <h1 className="text-2xl font-bold text-brand">ই-পেপার</h1>
                 <p className="mt-3 text-lg">{dateLabel} তারিখের কোনো সংস্করণ নেই।</p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <DatePick key={date} date={date} min={minDate} max={maxDate} days={days} onPick={(d) => router.get('/epaper', { date: d })} className="h-10" />
@@ -116,7 +141,7 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
     // Bring the top of the story (or page) into view when it is above the screen
     useEffect(() => {
         const top = center.current.getBoundingClientRect().top;
-        if (news !== null || top < 0) window.scrollTo({ top: top + window.scrollY - 70 });
+        if (news !== null || top < 0) window.scrollTo({ top: top + window.scrollY - 76 });
     }, [page, news]);
 
     useEffect(() => {
@@ -190,7 +215,7 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
         }
     };
 
-    const btn = 'flex h-9 items-center gap-1 border border-line bg-white px-3 text-sm hover:border-brand hover:text-brand disabled:pointer-events-none disabled:opacity-40';
+    const btn = 'flex h-9 items-center gap-1 border border-line bg-white px-2 text-sm hover:border-brand hover:text-brand sm:px-3 disabled:pointer-events-none disabled:opacity-40';
     const small = 'grid h-[34px] w-9 place-items-center hover:text-brand disabled:pointer-events-none disabled:opacity-35';
     const chip = 'flex h-7 items-center rounded-full px-2.5 text-xs font-semibold text-white hover:bg-white/20';
 
@@ -209,42 +234,35 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
     );
 
     return (
-        <MainLayout>
+        <MainLayout bare>
             <Head title={`ই-পেপার: ${dateLabel} | ${site.name}`} />
+
+            <TopBar dateLabel={dateLabel}>
+                <button onClick={() => goDate(before)} disabled={!before} aria-label="আগের দিন" className={btn}>
+                    <ChevronLeft width={15} height={15} /> <span className="hidden xl:inline">আগের দিন</span>
+                </button>
+                <DatePick date={date} min={minDate} max={maxDate} days={days} onPick={goDate} label="সংস্করণের তারিখ" />
+                <button onClick={() => goDate(after)} disabled={!after} aria-label="পরের দিন" className={btn}>
+                    <span className="hidden xl:inline">পরের দিন</span> <ChevronRight width={15} height={15} />
+                </button>
+                {date !== maxDate && (
+                    <button onClick={() => goDate(maxDate)} className={`${btn} hidden border-brand bg-brand text-white hover:text-white md:flex`}>
+                        {skipDays ? 'সর্বশেষ পত্রিকা' : 'আজকের পত্রিকা'}
+                    </button>
+                )}
+                {scanned && <button onClick={saveAll} disabled={!!saving} title="পুরো পত্রিকা PDF" aria-label="পুরো পত্রিকা PDF" className={btn}><DownloadIcon width={15} height={15} /> {saving === 'all' ? '...' : <><span className="hidden md:inline">পুরো পত্রিকা</span> PDF</>}</button>}
+            </TopBar>
 
             <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4">
                 {preview && <p className="mt-3 border-l-4 border-amber-500 bg-amber-50 px-4 py-2 text-sm text-amber-900">এই পত্রিকা এখনো সাইটে আসেনি, শুধু আপনি দেখতে পাচ্ছেন।</p>}
-                {/* Edition bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold text-brand">ই-পেপার</h1>
-                        <span className="hidden text-muted sm:inline">{dateLabel}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button onClick={() => goDate(before)} disabled={!before} aria-label="আগের দিন" className={btn}>
-                            <ChevronLeft width={15} height={15} /> <span className="hidden sm:inline">আগের দিন</span>
-                        </button>
-                        <DatePick date={date} min={minDate} max={maxDate} days={days} onPick={goDate} label="সংস্করণের তারিখ" />
-                        <button onClick={() => goDate(after)} disabled={!after} aria-label="পরের দিন" className={btn}>
-                            <span className="hidden sm:inline">পরের দিন</span> <ChevronRight width={15} height={15} />
-                        </button>
-                        {date !== maxDate && (
-                            <button onClick={() => goDate(maxDate)} className={`${btn} border-brand bg-brand text-white hover:text-white`}>
-                                {skipDays ? 'সর্বশেষ পত্রিকা' : 'আজকের পত্রিকা'}
-                            </button>
-                        )}
-                        {scanned && <button onClick={saveAll} disabled={!!saving} className={btn}><DownloadIcon width={15} height={15} /> {saving === 'all' ? 'তৈরি হচ্ছে...' : 'পুরো পত্রিকা PDF'}</button>}
-                    </div>
-                </div>
-
                 <div className="grid grid-cols-1 gap-4 py-4 lg:grid-cols-[150px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)]">
                     {/* Left: all pages */}
-                    <aside className="min-w-0 lg:sticky lg:top-16 lg:self-start">
+                    <aside className="min-w-0 lg:sticky lg:top-[76px] lg:self-start">
                         <div className="bg-brand py-2 text-center text-sm font-bold text-white">সকল পাতা</div>
                         <nav
                             ref={thumbs}
                             aria-label="পাতা"
-                            className="no-scrollbar flex gap-2 overflow-x-auto border border-t-0 border-line bg-card p-2 lg:max-h-[calc(100vh-7.5rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible"
+                            className="no-scrollbar flex gap-2 overflow-x-auto border border-t-0 border-line bg-card p-2 lg:max-h-[calc(100vh-8.25rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible"
                         >
                             {pages.map((p, i) => (
                                 <button
@@ -268,7 +286,7 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
 
                     {/* Center: the page, or the clicked story in its place */}
                     <section ref={center} className="min-w-0 max-sm:overflow-x-clip">
-                        <div className={`mb-2 flex flex-wrap items-center gap-2 bg-white py-1 ${region ? 'sticky top-12 z-20' : ''}`}>
+                        <div className={`mb-2 flex flex-wrap items-center gap-2 bg-white py-1 ${region ? 'sticky top-[60px] z-20' : ''}`}>
                             {region ? (
                                 <button onClick={back} className="flex h-9 items-center gap-1 bg-brand px-3 text-sm font-bold text-white hover:bg-brand-dark">
                                     <ChevronLeft width={15} height={15} /> পাতায় ফিরুন

@@ -141,7 +141,7 @@ export default function Posts({ posts, counts, filters, categories, reporters, d
                 )}
                 <Pagination data={posts} />
             </Card>
-            {card && <NewsCard item={card} onClose={() => setCard(null)} />}
+            {card && <NewsCard edit item={card} onClose={() => setCard(null)} />}
         </AdminLayout>
     );
 }

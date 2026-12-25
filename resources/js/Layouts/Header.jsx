@@ -96,7 +96,7 @@ function SearchOverlay({ open, onClose }) {
     );
 }
 
-function MobileDrawer({ open, onClose }) {
+export function MobileDrawer({ open, onClose }) {
     const { site, today } = usePage().props;
     return (
         <>
