@@ -16,7 +16,7 @@ class Post extends Model
 
     /** What the writer fills in; also the fields kept in `revision`. */
     public const CONTENT = [
-        'title', 'kicker', 'excerpt', 'body', 'image', 'caption', 'video_url', 'category_id', 'division', 'district',
+        'title', 'kicker', 'excerpt', 'body', 'image', 'caption', 'video_url', 'category_id', 'more_categories', 'division', 'district',
         'tags', 'reporter_id', 'author', 'is_lead', 'in_slider', 'is_breaking', 'meta_title', 'meta_description',
     ];
 
@@ -24,6 +24,7 @@ class Post extends Model
 
     protected $casts = [
         'tags' => 'array',
+        'more_categories' => 'array',
         'revision' => 'array',
         'published_at' => 'datetime',
         'submitted_at' => 'datetime',
@@ -80,6 +81,23 @@ class Post extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** Stories of these categories, as their main category or as an extra one. */
+    public function scopeInCategories(Builder $query, iterable $ids): void
+    {
+        $query->where(function ($q) use ($ids) {
+            $q->whereIn('posts.category_id', $ids);
+            foreach ($ids as $id) {
+                $q->orWhereJsonContains('posts.more_categories', (int) $id);
+            }
+        });
+    }
+
+    /** Main category first, then the extra ones. */
+    public function categoryIds(): array
+    {
+        return [$this->category_id, ...($this->more_categories ?? [])];
     }
 
     public function writer(): BelongsTo

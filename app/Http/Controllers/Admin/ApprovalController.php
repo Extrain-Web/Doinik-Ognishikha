@@ -19,7 +19,7 @@ class ApprovalController extends Controller
 {
     private const LABELS = [
         'title' => 'শিরোনাম', 'kicker' => 'উপ-শিরোনাম', 'excerpt' => 'সারসংক্ষেপ', 'body' => 'বিস্তারিত', 'image' => 'ছবি',
-        'caption' => 'ক্যাপশন', 'video_url' => 'ভিডিও', 'category_id' => 'ক্যাটাগরি', 'division' => 'বিভাগ', 'district' => 'জেলা',
+        'caption' => 'ক্যাপশন', 'video_url' => 'ভিডিও', 'category_id' => 'ক্যাটাগরি', 'more_categories' => 'আরও ক্যাটাগরি', 'division' => 'বিভাগ', 'district' => 'জেলা',
         'tags' => 'ট্যাগ', 'reporter_id' => 'রিপোর্টার', 'author' => 'লেখক', 'is_lead' => 'লিড নিউজ', 'in_slider' => 'স্লাইডার',
         'is_breaking' => 'ব্রেকিং', 'meta_title' => 'মেটা শিরোনাম', 'meta_description' => 'মেটা বিবরণ',
     ];
@@ -64,7 +64,7 @@ class ApprovalController extends Controller
             'caption' => $view->caption,
             'video_url' => $view->video_url,
             'tags' => $view->tags ?? [],
-            'category' => $view->category->label,
+            'category' => collect([$view->category->label])->concat(Category::whereKey($view->more_categories ?? [])->pluck('label'))->implode(', '),
             'district' => $view->district,
             'author' => $view->byline(),
             'flags' => array_values(array_filter([$view->is_lead ? 'লিড নিউজ' : null, $view->in_slider ? 'স্লাইডার' : null, $view->is_breaking ? 'ব্রেকিং' : null])),

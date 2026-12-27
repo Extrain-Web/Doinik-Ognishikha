@@ -107,6 +107,24 @@ function Tags({ value, onChange, error }) {
     );
 }
 
+/** Other categories the story also appears in. The main one is not offered. */
+function MoreCategories({ categories, main, value, onChange }) {
+    const shown = categories.filter((c) => String(c.id) !== String(main));
+    const chosen = shown.filter((c) => value.includes(c.id));
+    return (
+        <Field as="div" label="আরও যেসব ক্যাটাগরিতে দেখাবে (ঐচ্ছিক)" hint={chosen.length ? `বাছাই: ${chosen.map((c) => c.label.split(' › ').pop()).join(', ')}` : 'একই খবর একাধিক ক্যাটাগরিতে দিতে টিক দিন'}>
+            <div className="max-h-52 overflow-y-auto rounded-lg border border-slate-300 p-1.5">
+                {shown.map((c) => (
+                    <label key={c.id} className="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 text-sm hover:bg-slate-50">
+                        <input type="checkbox" className="size-4 accent-brand" checked={value.includes(c.id)} onChange={(ev) => onChange(ev.target.checked ? [...value, c.id] : value.filter((id) => id !== c.id))} />
+                        {c.label}
+                    </label>
+                ))}
+            </div>
+        </Field>
+    );
+}
+
 const FLAGS = [['is_lead', 'লিড নিউজ (সবার উপরে বড়)'], ['in_slider', 'স্লাইডারে'], ['is_breaking', 'ব্রেকিং লাইনে (২৪ ঘণ্টা)']];
 
 /**
@@ -150,7 +168,7 @@ export default function PostForm({ post, editing, categories, reporters }) {
     const form = useForm({
         title: post?.title ?? '', kicker: post?.kicker ?? '', excerpt: post?.excerpt ?? '', body: post?.body ?? '',
         image: post?.image ?? '', caption: post?.caption ?? '', video_url: post?.video_url ?? '',
-        category_id: post?.category_id ?? '', division: post?.division ?? '', district: post?.district ?? '', tags: post?.tags ?? [],
+        category_id: post?.category_id ?? '', more_categories: post?.more_categories ?? [], division: post?.division ?? '', district: post?.district ?? '', tags: post?.tags ?? [],
         reporter_id: post?.reporter_id ?? '', author: post?.author ?? '',
         is_lead: post?.is_lead ?? false, in_slider: post?.in_slider ?? false, is_breaking: post?.is_breaking ?? false,
         meta_title: post?.meta_title ?? '', meta_description: post?.meta_description ?? '',
@@ -303,12 +321,13 @@ export default function PostForm({ post, editing, categories, reporters }) {
 
                     <Card title="ক্যাটাগরি ও এলাকা">
                         <div className="space-y-4">
-                            <Field label="ক্যাটাগরি" error={e.category_id}>
+                            <Field label="মূল ক্যাটাগরি" error={e.category_id}>
                                 <Select value={d.category_id} onChange={set('category_id')}>
                                     <option value="">বাছাই করুন</option>
                                     {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                                 </Select>
                             </Field>
+                            <MoreCategories categories={categories} main={d.category_id} value={d.more_categories} onChange={(v) => setData('more_categories', v)} />
                             <div className="grid grid-cols-2 gap-3">
                                 <Field label="বিভাগ">
                                     <Select value={d.division} onChange={(ev) => setData((x) => ({ ...x, division: ev.target.value, district: '' }))}>

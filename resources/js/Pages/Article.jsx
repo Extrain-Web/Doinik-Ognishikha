@@ -72,8 +72,10 @@ export default function Article({ article, preview, related, readMore, latest, p
                     {preview && <p className="mb-4 bg-amber-100 px-4 py-2 text-[15px] text-amber-900">প্রিভিউ: খবরটি এখনো প্রকাশিত হয়নি, শুধু নিউজরুমের লোক দেখতে পাচ্ছেন।</p>}
                     {/* Category + tags */}
                     <div className="flex flex-wrap gap-2 text-sm">
-                        <Link href={article.category_url} className="rounded-sm bg-brand px-3 py-1 text-white hover:bg-brand-dark">{article.category}</Link>
-                        {article.tags.filter((t) => t !== article.category).map((tag) => (
+                        {article.categories.map((c) => (
+                            <Link key={c.url} href={c.url} className="rounded-sm bg-brand px-3 py-1 text-white hover:bg-brand-dark">{c.label}</Link>
+                        ))}
+                        {article.tags.filter((t) => !article.categories.some((c) => c.label === t)).map((tag) => (
                             <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} className="rounded-sm border border-line px-3 py-1 hover:border-brand hover:text-brand"># {tag}</Link>
                         ))}
                     </div>

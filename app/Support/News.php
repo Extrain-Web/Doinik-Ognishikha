@@ -5,10 +5,8 @@ namespace App\Support;
 use App\Models\BreakingNews;
 use App\Models\Category;
 use App\Models\Post;
-use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 
 /** News for the public pages. Everything here is published. */
 class News
@@ -103,6 +101,8 @@ class News
                 ...$post->card(),
                 'author' => $post->byline(),
                 'lead' => $post->excerpt,
+                'categories' => Category::findMany($post->categoryIds())->sortBy(fn ($c) => array_search($c->id, $post->categoryIds()))
+                    ->map(fn ($c) => ['label' => $c->label, 'url' => $c->url()])->values(),
                 'caption' => $post->caption,
                 'tags' => $post->tags ?: [$post->category->label],
                 'body' => NewsHtml::blocks($post->body),
@@ -151,8 +151,10 @@ class News
     /** Posts of a category and its sub-categories. A division also has the posts marked with it, video every post with a video. */
     private static function inCategory(Builder $query, string $slug): Builder
     {
+        $ids = Category::where('slug', $slug)->orWhereHas('parent', fn ($p) => $p->where('slug', $slug))->pluck('id');
+
         return $query->where(fn ($q) => $q
-            ->whereHas('category', fn ($c) => $c->where('slug', $slug)->orWhereHas('parent', fn ($p) => $p->where('slug', $slug)))
+            ->inCategories($ids)
             ->orWhere('division', $slug)
             ->when($slug === 'video', fn ($q) => $q->orWhereNotNull('video_url')));
     }

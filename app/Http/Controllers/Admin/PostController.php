@@ -35,7 +35,7 @@ class PostController extends Controller
 
         $query = Post::for($user)
             ->when($filters['q'] !== '', fn ($q) => News::matching($q, $filters['q']))
-            ->when($filters['category'], fn ($q, $id) => $q->where('category_id', $id))
+            ->when($filters['category'], fn ($q, $id) => $q->inCategories([$id]))
             ->when($filters['reporter'], fn ($q, $id) => $q->where('reporter_id', $id));
         $counts = (clone $query)->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         $posts = $query
@@ -45,10 +45,12 @@ class PostController extends Controller
             ->paginate(15)->withQueryString();
 
         [$lead, $breaking] = self::places();
+        $labels = Category::pluck('label', 'id');
 
         return Inertia::render('Admin/Posts', [
             'posts' => $posts->through(fn ($p) => [
-                'id' => $p->id, 'title' => $p->title, 'image' => $p->photo(), 'url' => $p->url(), 'category' => $p->category->label,
+                'id' => $p->id, 'title' => $p->title, 'image' => $p->photo(), 'url' => $p->url(),
+                'category' => $labels->only($p->categoryIds())->sortBy(fn ($l, $id) => $id !== $p->category_id)->implode(', '),
                 'author' => $p->byline(), 'status' => $p->shownStatus(), 'revision' => $p->revision_status, 'views' => $p->views,
                 'time' => Bangla::dateTime($p->published_at ?? $p->created_at), 'date' => Bangla::date($p->published_at ?? $p->created_at),
                 'live' => $p->isLive(), 'lead' => $p->id === $lead, 'breaking' => in_array($p->id, $breaking, true),
@@ -270,6 +272,8 @@ class PostController extends Controller
             'caption' => ['nullable', 'string', 'max:250'],
             'video_url' => ['nullable', 'url:http,https', 'max:300'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'more_categories' => ['array', 'max:30'],
+            'more_categories.*' => ['integer'],
             'division' => ['nullable', 'string', 'max:40'],
             'district' => ['nullable', 'string', 'max:60'],
             'tags' => ['array', 'max:15'],
@@ -296,6 +300,8 @@ class PostController extends Controller
             throw ValidationException::withMessages(['body' => 'বিস্তারিত খবর লিখুন।']);
         }
         $data['tags'] = array_values(array_unique(array_filter(array_map('trim', $data['tags'] ?? []))));
+        // Without the main one, and without any deleted in the meantime
+        $data['more_categories'] = Category::whereKey($data['more_categories'] ?? [])->whereKeyNot($data['category_id'])->orderBy('id')->pluck('id')->all();
         if (! $data['division']) {
             $data['district'] = null;
         }

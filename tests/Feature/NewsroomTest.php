@@ -387,6 +387,29 @@ class NewsroomTest extends TestCase
         $this->as($this->person('reporter'))->post("/admin/posts/$id/editing")->assertNotFound();
     }
 
+    public function test_one_story_can_be_in_several_categories(): void
+    {
+        $id = Category::pluck('id', 'slug');
+        $extra = [$id['sports'], $id['economy'], $id['national'], 99999];
+        $this->as('super')->post('/admin/posts', $this->story(['title' => 'অনেক ক্যাটাগরির খবর', 'more_categories' => $extra]))->assertSessionHasNoErrors();
+        $post = Post::where('title', 'অনেক ক্যাটাগরির খবর')->sole();
+        // The main category and unknown ones are left out
+        $this->assertEqualsCanonicalizing([$id['sports'], $id['economy']], $post->more_categories);
+
+        $on = fn ($slug) => collect($this->get("/category/$slug")->assertOk()->inertiaProps('items'))->pluck('id')->contains($post->id);
+        $this->assertTrue($on('national') && $on('sports') && $on('economy'));
+        $this->assertFalse($on('politics'));
+        $this->assertCount(3, $this->get("/news/$post->id")->inertiaProps('article.categories'));
+        $this->assertContains($post->id, collect($this->get('/admin/posts?category='.$id['sports'])->inertiaProps('posts.data'))->pluck('id'));
+        $this->get('/admin/categories')->assertOk();
+
+        // A deleted category disappears from the story
+        $new = Category::create(['label' => 'নতুন', 'slug' => 'notun', 'menu' => 'none', 'position' => 99]);
+        $post->update(['more_categories' => [$id['sports'], $new->id]]);
+        $this->delete("/admin/categories/$new->id");
+        $this->assertSame([$id['sports']], $post->fresh()->more_categories);
+    }
+
     public function test_news_page_shows_the_sub_heading_and_summary(): void
     {
         $this->as('super')->post('/admin/posts', $this->story(['kicker' => 'উপরের লেখা', 'excerpt' => 'মূল কথা']));

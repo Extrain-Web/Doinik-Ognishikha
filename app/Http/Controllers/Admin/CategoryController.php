@@ -18,10 +18,13 @@ class CategoryController extends Controller
     public function index(): Response
     {
         $numbers = Post::published()->toBase()->groupBy('category_id')->selectRaw('category_id, count(*) as posts, sum(views) as views')->get()->keyBy('category_id');
+        // Stories that are in the category as an extra one count too
+        $extra = Post::published()->whereNotNull('more_categories')->get(['id', 'more_categories', 'views'])
+            ->flatMap(fn ($p) => array_map(fn ($id) => ['id' => $id, 'views' => $p->views], $p->more_categories))->groupBy('id');
         $row = fn ($c) => [
             ...$c->only(['id', 'slug', 'label', 'parent_id', 'menu']),
-            'posts' => (int) ($numbers[$c->id]->posts ?? 0),
-            'views' => (int) ($numbers[$c->id]->views ?? 0),
+            'posts' => (int) ($numbers[$c->id]->posts ?? 0) + count($extra[$c->id] ?? []),
+            'views' => (int) ($numbers[$c->id]->views ?? 0) + (int) collect($extra[$c->id] ?? [])->sum('views'),
         ];
 
         return Inertia::render('Admin/Categories', [
@@ -66,6 +69,9 @@ class CategoryController extends Controller
             return back()->with('error', 'এর ভেতরে সাব-ক্যাটাগরি আছে। আগে সেগুলো মুছুন।');
         }
         $posts->forceDelete();
+        foreach (Post::withTrashed()->whereJsonContains('more_categories', $category->id)->get() as $post) {
+            $post->update(['more_categories' => array_values(array_diff($post->more_categories, [$category->id]))]);
+        }
         $category->delete();
 
         return back()->with('success', 'ক্যাটাগরি মুছে ফেলা হয়েছে।');
