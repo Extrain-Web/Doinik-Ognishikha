@@ -80,8 +80,8 @@ export function LeadSection({ lead, slider, latest, popular }) {
                     {/* From md up the text is exactly as tall as the photo: the body fills what the headline leaves */}
                     <div className="relative order-2 md:order-1">
                         <div className="flex flex-col md:absolute md:inset-0">
-                            <Title item={lead.main} as="h1" className="line-clamp-4 shrink-0 text-[26px] font-bold text-brand sm:text-3xl md:-mt-2 md:text-[34px] md:leading-[1.35]" />
-                            <FillText className="mt-3 text-[15px] leading-[25px] text-muted">{lead.main.summary ?? lead.main.excerpt}</FillText>
+                            <Title item={lead.main} as="h1" kickerClass="text-[0.6em] text-ink" className="line-clamp-4 shrink-0 text-[26px] font-bold text-brand sm:text-3xl md:-mt-2 md:text-[34px] md:leading-[1.35]" />
+                            <FillText className="mt-3 text-justify text-[15px] leading-[25px] text-muted">{lead.main.summary ?? lead.main.excerpt}</FillText>
                             <TimeMeta value={lead.main.time} className="mt-2 shrink-0 md:-mb-0.5" />
                         </div>
                     </div>

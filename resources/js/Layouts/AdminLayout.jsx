@@ -1,3 +1,4 @@
+import { chime, ringForNew, setSoundOn, soundOn } from '../Components/Admin/chime';
 import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { bn } from '../utils';
@@ -117,6 +118,13 @@ const DOT = { submitted: 'bg-blue-500', approved: 'bg-emerald-500', rejected: 'b
 /** Notifications. The number is asked again every minute. */
 function Bell({ admin }) {
     const [open, setOpen] = useState(false);
+    const [sound, setSound] = useState(soundOn);
+    useEffect(() => ringForNew(admin), [admin]);
+    const toggleSound = () => {
+        setSoundOn(!sound);
+        setSound(!sound);
+        if (!sound) chime(); // so that the person hears what it is
+    };
     const box = useRef(null);
     useEffect(() => {
         if (!open) return;
@@ -134,6 +142,7 @@ function Bell({ admin }) {
                 <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[360px]">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                         <b className="text-sm">নোটিফিকেশন</b>
+                        <button type="button" onClick={toggleSound} aria-pressed={sound} className="ml-auto mr-3 text-xs text-slate-500 hover:text-slate-900">{sound ? '🔔 সাউন্ড চালু' : '🔕 সাউন্ড বন্ধ'}</button>
                         {admin.unread > 0 && <button onClick={() => router.post('/admin/notices/read', {}, { preserveScroll: true, preserveState: true })} className="text-xs text-brand hover:underline">সব পড়া হয়েছে</button>}
                     </div>
                     <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
@@ -159,7 +168,8 @@ function Bell({ admin }) {
 
 export default function AdminLayout({ title, children }) {
     const { admin, site } = usePage().props;
-    usePoll(60000, { only: ['admin'] });
+    // keepAlive: the sound must also come while another tab is in front
+    usePoll(30000, { only: ['admin'] }, { keepAlive: true });
     const [open, setOpen] = useState(false);
     const [menu, setMenu] = useState(false);
 

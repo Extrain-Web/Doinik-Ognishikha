@@ -354,4 +354,43 @@ class NewsroomTest extends TestCase
             $this->get("$domain/")->assertInertia(fn ($page) => $page->where('site.logo', "$domain/images/logo.svg"));
         }
     }
+
+    public function test_one_person_at_a_time_edits_a_story(): void
+    {
+        [$first, $second] = [$this->person('admin'), $this->person('admin')];
+        $this->as($first)->post('/admin/posts', $this->story(['action' => 'draft']));
+        $id = Post::latest('id')->value('id');
+        $form = fn () => $this->get("/admin/posts/$id/edit")->assertOk()->viewData('page')['props'];
+        $old = $form();
+        $this->assertNull($old['editing']);
+
+        // Open at the first person: the second sees who, and cannot save
+        $this->as($second);
+        $this->assertSame($first->name, $form()['editing']);
+        $this->put("/admin/posts/$id", $this->story(['title' => 'দ্বিতীয়', 'action' => 'draft']))->assertSessionHasErrors('title');
+        $this->delete("/admin/posts/$id/editing")->assertNoContent();
+        $this->assertSame($first->name, $form()['editing']);
+
+        // Taken over: now the first one is stopped
+        $this->post("/admin/posts/$id/editing")->assertRedirect();
+        $this->put("/admin/posts/$id", $this->story(['title' => 'দ্বিতীয়', 'action' => 'draft', 'stamp' => $form()['post']['stamp']]))->assertSessionHasNoErrors();
+        $this->as($first);
+        $this->assertSame($second->name, $form()['editing']);
+
+        // The second one leaves. The first one's old form must not overwrite the new text
+        $this->as($second)->delete("/admin/posts/$id/editing");
+        $this->as($first)->put("/admin/posts/$id", $this->story(['title' => 'পুরোনো', 'action' => 'draft', 'stamp' => $old['post']['stamp']]))->assertSessionHasErrors('title');
+        $this->assertSame('দ্বিতীয়', Post::find($id)->title);
+        $this->put("/admin/posts/$id", $this->story(['title' => 'নতুন', 'action' => 'draft', 'stamp' => $form()['post']['stamp']]))->assertSessionHasNoErrors();
+
+        // A reporter cannot touch the lock of someone else's story
+        $this->as($this->person('reporter'))->post("/admin/posts/$id/editing")->assertNotFound();
+    }
+
+    public function test_news_page_shows_the_sub_heading_and_summary(): void
+    {
+        $this->as('super')->post('/admin/posts', $this->story(['kicker' => 'উপরের লেখা', 'excerpt' => 'মূল কথা']));
+        $article = $this->get('/news/'.Post::latest('id')->value('id'))->assertOk()->viewData('page')['props']['article'];
+        $this->assertSame(['উপরের লেখা', 'মূল কথা'], [$article['kicker'], $article['lead']]);
+    }
 }

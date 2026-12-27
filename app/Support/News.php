@@ -15,8 +15,8 @@ class News
 {
     /** Homepage blocks: prop name => [category slug, how many]. Home.jsx decides the design. */
     private const HOME = [
-        'national' => 5, 'international' => 7, 'politics' => 5, 'country' => 6, 'economy' => 5, 'sports' => 7, 'religion' => 5,
-        'entertainment' => 7, 'video' => 5, 'education' => 7, 'health' => 5, 'tech' => 7, 'probash' => 5,
+        'national' => 5, 'international' => 7, 'politics' => 5, 'country' => 6, 'economy' => 5, 'sports' => 8, 'religion' => 5,
+        'entertainment' => 8, 'video' => 5, 'education' => 7, 'health' => 5, 'tech' => 7, 'probash' => 5,
     ];
 
     private static function query(): Builder
@@ -102,6 +102,7 @@ class News
             'article' => [
                 ...$post->card(),
                 'author' => $post->byline(),
+                'lead' => $post->excerpt,
                 'caption' => $post->caption,
                 'tags' => $post->tags ?: [$post->category->label],
                 'body' => NewsHtml::blocks($post->body),

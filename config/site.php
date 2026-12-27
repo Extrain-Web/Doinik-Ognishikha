@@ -127,6 +127,7 @@ return [
         'article_sidebar_top' => ['size' => '300x250', 'empty' => 'house'] + $developerAd,
         'article_sidebar_bottom' => ['size' => '300x250', 'empty' => 'hide'],
         'article_left' => ['size' => '200x400', 'empty' => 'hide'],
+        'article_photo' => ['size' => '728x90', 'empty' => 'hide'], // on the lower part of the news photo
         'article_inline' => ['size' => '728x90', 'empty' => 'hide'],
         // Category, search, archive
         'category_inline' => ['size' => '728x90', 'empty' => 'hide'],
@@ -134,6 +135,7 @@ return [
         'list_sidebar' => ['size' => '300x250', 'empty' => 'house'] + $developerAd,
     ], env('ADS_DEMO', false) ? [
         'home_top' => ['image' => '/ads/sample-970x90.svg', 'url' => '/advertise'],
+        'article_photo' => ['image' => '/ads/sample-728x90.svg', 'url' => '/advertise'],
         'article_inline' => ['image' => '/ads/sample-728x90.svg', 'url' => '/advertise'],
         'category_inline' => ['image' => '/ads/sample-728x90.svg', 'url' => '/advertise'],
     ] : []),

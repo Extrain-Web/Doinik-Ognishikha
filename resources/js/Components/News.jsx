@@ -33,11 +33,16 @@ export function Thumb({ item, ratio = 'aspect-[16/10]', className = '', video = 
     );
 }
 
-export function Title({ item, className = '', as: Tag = 'h3' }) {
+/** Sub-heading above a headline: always smaller and in another colour. */
+function Kicker({ text, className = 'text-brand' }) {
+    return text ? <span className={`block text-[0.8em] font-medium ${className}`}>{text}</span> : null;
+}
+
+export function Title({ item, className = '', kickerClass, as: Tag = 'h3' }) {
     return (
         <Tag className={`leading-snug ${className}`}>
             <Link href={item.url} className="news-link">
-                {item.kicker && <span className="text-brand">{item.kicker} <span className="text-muted">•</span> </span>}
+                <Kicker text={item.kicker} className={kickerClass} />
                 {item.title}
             </Link>
         </Tag>
@@ -46,7 +51,7 @@ export function Title({ item, className = '', as: Tag = 'h3' }) {
 
 export function Excerpt({ item, lines = 3, className = '' }) {
     const clamp = { 2: 'line-clamp-2', 3: 'line-clamp-3', 4: 'line-clamp-4' }[lines];
-    return <p className={`text-[15px] leading-relaxed text-muted ${clamp} ${className}`}>{item.excerpt}</p>;
+    return <p className={`text-justify text-[15px] leading-relaxed text-muted ${clamp} ${className}`}>{item.excerpt}</p>;
 }
 
 export function TimeMeta({ value, className = '' }) {
@@ -62,9 +67,9 @@ export function TimeMeta({ value, className = '' }) {
 export function CardText({ item, lines = 4, titleClass = 'text-[17px]', className = '' }) {
     return (
         <div className={`card-text ${className}`} style={{ '--lines': lines }}>
-            <h3 className={titleClass}>
+            <h3 className={`font-bold ${titleClass}`}>
                 <Link href={item.url} className="news-link">
-                    {item.kicker && <span className="text-brand">{item.kicker} <span className="text-muted">•</span> </span>}
+                    <Kicker text={item.kicker} />
                     {item.title}
                 </Link>
             </h3>

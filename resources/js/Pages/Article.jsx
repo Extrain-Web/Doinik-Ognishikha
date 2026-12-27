@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
-import Ad from '../Components/Ad';
+import Ad, { PhotoAd } from '../Components/Ad';
 import { SectionTitle, SideCard, StackCard, TimeMeta } from '../Components/News';
 import { LatestTabs } from '../Components/Home/TopSections';
 import { SocialIcons } from '../Components/Icons';
@@ -78,7 +78,9 @@ export default function Article({ article, preview, related, readMore, latest, p
                         ))}
                     </div>
 
-                    <h1 className="mt-4 text-[24px] leading-snug font-bold sm:text-[28px] md:text-[36px]">{article.title}</h1>
+                    {article.kicker && <p className="mt-4 font-heading text-[17px] leading-snug font-semibold text-brand sm:text-xl">{article.kicker}</p>}
+                    <h1 className={`${article.kicker ? 'mt-1' : 'mt-4'} text-[24px] leading-snug font-bold sm:text-[28px] md:text-[36px]`}>{article.title}</h1>
+                    {article.lead && <p className="mt-3 border-l-4 border-brand pl-4 text-justify text-[17px] leading-[1.75] text-muted">{article.lead}</p>}
 
                     {/* Author, time, share */}
                     <div className="mt-5 flex flex-col gap-3 border-y border-line py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -98,7 +100,10 @@ export default function Article({ article, preview, related, readMore, latest, p
                         {article.embed ? (
                             <iframe src={article.embed} title={article.title} allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full" />
                         ) : (
-                            <img src={article.image} alt={article.title} className="aspect-[16/9] w-full object-cover" />
+                            <div className="relative">
+                                <img src={article.image} alt={article.title} className="aspect-[16/9] w-full object-cover" />
+                                <PhotoAd slot="article_photo" />
+                            </div>
                         )}
                         {article.caption && <figcaption className="bg-card px-3 py-2 text-sm text-muted">{article.caption}</figcaption>}
                         {article.video_url && !article.embed && <a href={article.video_url} target="_blank" rel="noopener" className="mt-2 inline-block text-brand underline">ভিডিও দেখুন</a>}

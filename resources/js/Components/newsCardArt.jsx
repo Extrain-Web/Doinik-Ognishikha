@@ -4,6 +4,7 @@
  * No filters and no masks: they come out differently when the SVG is saved as a
  * picture, so shadows are made of a few soft strokes on top of each other.
  */
+import { GLOW_PAD } from './logoGlow';
 import { useCallback, useEffect, useState } from 'react';
 import { bn } from '../utils';
 import { CLASSIC } from './newsCardClassic';
@@ -150,12 +151,22 @@ const Shadow = ({ d, size = 40, opacity = 0.32, dy = 0 }) => (
     </g>
 );
 
-/** Logo, or the name when there is none. Always on a light ground: most logos are dark. */
-function Mark({ c, x, y, w, h, align = 'xMid' }) {
+/** With its white glow (or the name, which gets a white edge) the logo needs no plate under it. */
+const lit = (c) => Boolean(c.glow || !c.logo);
+
+/** Logo, or the name when there is none. Most logos are dark: on a light ground, or with `glow`. */
+function Mark({ c, x, y, w, h, align = 'xMid', glow = false }) {
+    if (glow && c.glow) {
+        // The picture has room for the glow around the logo: the logo itself fills the box
+        const lh = Math.min(h, w / c.glow.ratio);
+        const lw = lh * c.glow.ratio;
+        const pad = lh * GLOW_PAD;
+        return <image href={c.glow.src} x={x + (align === 'xMid' ? (w - lw) / 2 : 0) - pad} y={y + (h - lh) / 2 - pad} width={lw + pad * 2} height={lh + pad * 2} />;
+    }
     if (c.logo) return <image href={c.logo} x={x} y={y} width={w} height={h} preserveAspectRatio={`${align}YMid meet`} />;
     const size = Math.min(h * 0.72, (w / widthOf(c.name, 100, SERIF)) * 100);
     const mid = align === 'xMid';
-    return <text x={mid ? x + w / 2 : x} y={y + h / 2 + size * 0.34} textAnchor={mid ? 'middle' : 'start'} fontSize={size} fill={INK} style={css(SERIF)}>{c.name}</text>;
+    return <text x={mid ? x + w / 2 : x} y={y + h / 2 + size * 0.34} textAnchor={mid ? 'middle' : 'start'} fontSize={size} fill={INK} stroke={glow ? '#fff' : undefined} strokeWidth={glow ? size * 0.16 : undefined} strokeLinejoin="round" paintOrder="stroke" style={css(SERIF)}>{c.name}</text>;
 }
 
 /** Category: a small plate with a bright edge. */
@@ -223,10 +234,14 @@ function Waves({ c, id }) {
             </g>
 
             {/* Logo */}
-            <Shadow d="M0 0H440L396 134H0z" size={30} opacity={0.4} dy={6} />
-            <path d="M0 0H470L426 134H0z" fill={`url(#${id}r)`} />
-            <path d="M0 0H446L402 134H0z" fill="#fff" />
-            <Mark c={c} x={44} y={20} w={326} h={94} align="xMin" />
+            {!lit(c) && (
+                <>
+                    <Shadow d="M0 0H440L396 134H0z" size={30} opacity={0.4} dy={6} />
+                    <path d="M0 0H470L426 134H0z" fill={`url(#${id}r)`} />
+                    <path d="M0 0H446L402 134H0z" fill="#fff" />
+                </>
+            )}
+            <Mark glow c={c} x={44} y={lit(c) ? 34 : 20} w={326} h={94} align="xMin" />
 
             <Tag text={c.category} x={56} y={p - 4} />
             <Headline c={c} at={at} x={W / 2} anchor="middle" fill={INK} color={BRAND} />
@@ -261,10 +276,14 @@ function Cinema({ c, id }) {
             {/* Thin frame, open where the headline begins */}
             <path d={`M30 ${tag - 40}V30H1050V${H - 98}`} fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={2.5} />
 
-            <Shadow d="M66 0H426V146H66z" size={34} opacity={0.45} dy={8} />
-            <rect x={66} width={360} height={146} fill="#fff" />
-            <rect x={66} y={146} width={360} height={9} fill={`url(#${id}m)`} />
-            <Mark c={c} x={92} y={34} w={308} h={92} />
+            {!lit(c) && (
+                <>
+                    <Shadow d="M66 0H426V146H66z" size={34} opacity={0.45} dy={8} />
+                    <rect x={66} width={360} height={146} fill="#fff" />
+                    <rect x={66} y={146} width={360} height={9} fill={`url(#${id}m)`} />
+                </>
+            )}
+            <Mark glow c={c} x={lit(c) ? 66 : 92} y={lit(c) ? 58 : 34} w={308} h={92} />
             <Text x={W - 60} y={82} anchor="end" size={31}>{c.date}</Text>
 
             <Tag text={c.category} x={66} y={tag} size={35} />
@@ -309,11 +328,15 @@ function Bold({ c, id }) {
             <path d={`M0 ${p + 2}L330 ${H}H0z`} fill="#000" opacity={0.13} />
 
             {/* Logo hangs from the right corner */}
-            <Shadow d="M684 0H1080V136H728z" size={30} opacity={0.4} dy={6} />
-            <path d="M632 0H1080V136H676z" fill={INK} />
-            <path d="M652 0H1080V136H696z" fill={YELLOW} />
-            <path d="M664 0H1080V136H708z" fill="#fff" />
-            <Mark c={c} x={730} y={20} w={308} h={96} />
+            {!lit(c) && (
+                <>
+                    <Shadow d="M684 0H1080V136H728z" size={30} opacity={0.4} dy={6} />
+                    <path d="M632 0H1080V136H676z" fill={INK} />
+                    <path d="M652 0H1080V136H696z" fill={YELLOW} />
+                    <path d="M664 0H1080V136H708z" fill="#fff" />
+                </>
+            )}
+            <Mark glow c={c} x={724} y={lit(c) ? 36 : 20} w={308} h={96} />
             <Text x={56} y={76} size={31}>{c.date}</Text>
             <rect x={56} y={94} width={84} height={5} fill={YELLOW} />
 

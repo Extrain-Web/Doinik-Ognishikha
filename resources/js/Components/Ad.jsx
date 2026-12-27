@@ -57,7 +57,7 @@ function AdCode({ code }) {
 }
 
 /** Images that take turns in one slot, crossfading; pauses on hover. */
-function AdRotator({ images, interval = 3000, url }) {
+function AdRotator({ images, interval = 3000, url, bare = false }) {
     const [index, setIndex] = useState(0);
     const [paused, setPaused] = useState(false);
 
@@ -78,11 +78,11 @@ function AdRotator({ images, interval = 3000, url }) {
                         src={img.image}
                         alt={img.alt || 'বিজ্ঞাপন'}
                         aria-hidden={i !== index}
-                        className={`h-auto w-full transition-opacity duration-300 [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
+                        className={`w-full transition-opacity duration-300 ${bare ? 'max-h-[110px] object-contain' : 'h-auto'} [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
                     />
                 ))}
             </a>
-            <div className="mt-1.5 flex justify-center gap-1.5">
+            {!bare && <div className="mt-1.5 flex justify-center gap-1.5">
                 {images.map((img, i) => (
                     <button
                         key={img.image}
@@ -91,6 +91,33 @@ function AdRotator({ images, interval = 3000, url }) {
                         className={`h-1.5 rounded-full transition-all ${i === index ? 'w-5 bg-brand' : 'w-1.5 bg-line hover:bg-muted'}`}
                     />
                 ))}
+            </div>}
+        </div>
+    );
+}
+
+/**
+ * Banner lying on the lower part of a news photo; the reader can close it.
+ * Ad code (Google AdSense) may not cover a picture, so that comes below it.
+ */
+export function PhotoAd({ slot }) {
+    const { state, config } = useAd(slot);
+    const link = useAdLink(config?.url);
+    const [closed, setClosed] = useState(false);
+    if (state !== 'ad' || closed) return null;
+    if (config.code) return <Ad slot={slot} className="py-2" />;
+    return (
+        <div className="absolute inset-x-2 bottom-2 mx-auto max-w-[728px] sm:bottom-4">
+            <div className="relative bg-white shadow-lg">
+                <span className="absolute -top-[18px] left-0 bg-black/60 px-1.5 text-[11px] leading-[18px] text-white">বিজ্ঞাপন</span>
+                <button type="button" onClick={() => setClosed(true)} aria-label="বিজ্ঞাপন বন্ধ করুন" className="absolute -top-7 right-0 grid h-7 w-7 place-items-center bg-black/60 text-lg leading-none text-white hover:bg-black">×</button>
+                {config.images?.length ? (
+                    <AdRotator images={config.images} interval={config.interval} url={config.url} bare />
+                ) : (
+                    <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="block">
+                        <img src={config.image} alt={config.alt || 'বিজ্ঞাপন'} className="mx-auto max-h-[110px] w-full object-contain" />
+                    </a>
+                )}
             </div>
         </div>
     );

@@ -71,7 +71,7 @@ class ApprovalController extends Controller
             'planned' => ! $edit && $post->published_at?->isFuture() ? Bangla::dateTime($post->published_at) : null,
             'changed' => $changed,
             'old' => $edit ? ['title' => $post->title, 'body' => NewsHtml::blocks($post->body)] : null,
-            'stamp' => $this->stamp($post),
+            'stamp' => $post->stamp(),
         ]]);
     }
 
@@ -107,13 +107,8 @@ class ApprovalController extends Controller
     /** The writer may have changed the story after it was opened here: never approve a text nobody read. */
     private function changed(Request $request, Post $post): ?RedirectResponse
     {
-        return $request->input('stamp') === $this->stamp($post) ? null
+        return $request->input('stamp') === $post->stamp() ? null
             : redirect()->route('admin.approvals.show', $post->id)->with('error', 'লেখক এইমাত্র খবরটি বদলেছেন। নতুন লেখাটা দেখে আবার সিদ্ধান্ত দিন।');
-    }
-
-    private function stamp(Post $post): string
-    {
-        return md5(json_encode([$post->only(Post::CONTENT), $post->revision, $post->published_at]));
     }
 
     private function row(Post $post): array

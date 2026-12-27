@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import ImageField from '../../Components/Admin/ImageField';
 import NewsCard from '../../Components/NewsCard';
 import { Badge, Button, Card, Field, Input, Select, StatusBadge, Textarea, Toggle, inputCls, num } from '../../Components/Admin/UI';
 import { AlertIcon, ChevronLeftIcon, CloseIcon } from '../../Components/Admin/AdminIcons';
 import { DIVISIONS } from '../../data/districts';
+import { token } from '../../Components/Admin/upload';
 import { bn } from '../../utils';
 
 const TOOLS = [
@@ -108,7 +109,39 @@ function Tags({ value, onChange, error }) {
 
 const FLAGS = [['is_lead', 'লিড নিউজ (সবার উপরে বড়)'], ['in_slider', 'স্লাইডারে'], ['is_breaking', 'ব্রেকিং লাইনে (২৪ ঘণ্টা)']];
 
-export default function PostForm({ post, categories, reporters }) {
+/**
+ * One person at a time: `editing` is the name of someone else who has this story open.
+ * Polling it renews our own lock; it is given back when the form is closed.
+ */
+function useEditLock(id, editing, dirty) {
+    const { start, stop } = usePoll(20000, { only: ['editing'] }, { keepAlive: true, autoStart: false });
+    useEffect(() => {
+        if (!id) return undefined;
+        start();
+        const path = window.location.pathname;
+        const release = () => fetch(`/admin/posts/${id}/editing`, { method: 'DELETE', keepalive: true, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token() } }).catch(() => {});
+        window.addEventListener('pagehide', release);
+        return () => {
+            stop();
+            window.removeEventListener('pagehide', release);
+            // The same form opened afresh keeps the lock
+            setTimeout(() => window.location.pathname !== path && release(), 300);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id]);
+
+    // The other person is done: show their text, unless something unsaved is here
+    const waited = useRef(false);
+    useEffect(() => {
+        if (editing) waited.current = true;
+        else if (waited.current) {
+            waited.current = false;
+            if (!dirty.current) router.visit(window.location.href, { preserveState: false, replace: true });
+        }
+    }, [editing, dirty]);
+}
+
+export default function PostForm({ post, editing, categories, reporters }) {
     const { admin, site, today } = usePage().props;
     const isSuper = admin.role === 'super_admin';
     const isReporter = admin.role === 'reporter';
@@ -129,6 +162,7 @@ export default function PostForm({ post, categories, reporters }) {
     // Ask before leaving with unsaved text
     const dirty = useRef(false);
     dirty.current = form.isDirty && !processing;
+    useEditLock(post?.id, editing, dirty);
     useEffect(() => {
         const close = (ev) => dirty.current && ev.preventDefault();
         window.addEventListener('beforeunload', close);
@@ -144,7 +178,7 @@ export default function PostForm({ post, categories, reporters }) {
 
     const send = (action) => {
         if (action === 'draft' && post?.approved && !confirm('খবরটি সাইট থেকে নামিয়ে খসড়ায় রাখবেন?')) return;
-        form.transform((data) => ({ ...data, action, publish_at: timed ? data.publish_at : null }));
+        form.transform((data) => ({ ...data, action, stamp: post?.stamp, publish_at: timed ? data.publish_at : null }));
         const options = {
             preserveScroll: true,
             onSuccess: () => form.setDefaults(),
@@ -161,8 +195,8 @@ export default function PostForm({ post, categories, reporters }) {
 
     const buttons = (
         <>
-            {(isSuper || !post?.approved) && <Button type="button" variant="light" disabled={processing} onClick={() => send('draft')}>{post?.approved ? 'সাইট থেকে নামান' : 'খসড়া সেভ'}</Button>}
-            <Button type="button" disabled={processing} onClick={() => send('publish')}>{processing ? 'সেভ হচ্ছে...' : publishLabel}</Button>
+            {(isSuper || !post?.approved) && <Button type="button" variant="light" disabled={processing || !!editing} onClick={() => send('draft')}>{post?.approved ? 'সাইট থেকে নামান' : 'খসড়া সেভ'}</Button>}
+            <Button type="button" disabled={processing || !!editing} onClick={() => send('publish')}>{processing ? 'সেভ হচ্ছে...' : publishLabel}</Button>
         </>
     );
 
@@ -180,6 +214,12 @@ export default function PostForm({ post, categories, reporters }) {
                 </div>
             </div>
 
+            {editing && (
+                <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+                    <span className="flex-1"><b>{editing}</b> এখন এই খবরে কাজ করছেন। তিনি শেষ করলে এখানে নিজে থেকেই খুলে যাবে।</span>
+                    <Button type="button" size="sm" variant="light" onClick={() => confirm(`${editing} এর সেভ না করা লেখা আর সেভ হবে না। তবু আপনি নিতে চান?`) && router.post(`/admin/posts/${post.id}/editing`, {}, { preserveState: false })}>আমি কাজ করব</Button>
+                </div>
+            )}
             {messages.length > 0 && (
                 <ul role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm text-rose-700">
                     {[...new Set(messages)].map((m) => <li key={m}>{m}</li>)}
@@ -201,7 +241,7 @@ export default function PostForm({ post, categories, reporters }) {
                 </div>
             )}
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div inert={!!editing} className={`grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] ${editing ? 'opacity-60' : ''}`}>
                 <div className="space-y-5">
                     <Card>
                         <div className="space-y-4">

@@ -117,6 +117,12 @@ class Post extends Model
         $query->where(fn ($q) => $q->where('status', 'pending')->orWhere('revision_status', 'pending'));
     }
 
+    /** Changes with every change of the text: shows whether a form or approval page is out of date. */
+    public function stamp(): string
+    {
+        return md5(json_encode([$this->only(self::CONTENT), $this->revision, $this->published_at, $this->status]));
+    }
+
     public function isLive(): bool
     {
         return in_array($this->status, ['published', 'scheduled'], true) && $this->published_at?->isPast();

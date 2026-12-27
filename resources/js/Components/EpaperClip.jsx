@@ -12,6 +12,7 @@ import { StoryArt, Watermark } from './EpaperPage';
 const PAD = 34;
 const TOP = 92;
 const GAP = 58; // before the next part
+const BRAND = 'var(--color-brand)';
 const BOLD = { fontFamily: 'var(--font-body)', fontWeight: 600 };
 const HEAD = { fontFamily: 'var(--font-heading)', fontWeight: 700 };
 
@@ -32,7 +33,7 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
     const w = clip ? (narrow ? 380 : 860) : Math.max(560, ...pieces.map((p) => p.r.w));
     const h = clip ? clip.region.h : y - TOP;
     const W = w + PAD * 2;
-    const H = TOP + h + 52;
+    const H = TOP + h + 60;
 
     return (
         <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width={W} height={H} className={className} role="img" aria-label={region.article.title} textRendering="geometricPrecision">
@@ -46,7 +47,7 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
                 <tspan x={W - PAD} y={40}>{dateLabel}</tspan>
                 <tspan x={W - PAD} y={62}>{page.label && `${page.label} • `}পৃষ্ঠা {bn(page.number)}</tspan>
             </text>
-            <rect x={PAD} y={74} width={w} height={2} fill="#111" />
+            <rect x={PAD} y={74} width={w} height={3} fill={BRAND} />
 
             {clip ? (
                 <>
@@ -71,8 +72,10 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
                 ))
             )}
 
-            <rect x={PAD} y={H - 38} width={w} height={1} fill="#999" />
-            <text x={W / 2} y={H - 15} textAnchor="middle" fontSize={13} fill="#555" style={BOLD}>{paper.website || site.name}</text>
+            <rect x={PAD} y={H - 44} width={w} height={3} fill={BRAND} />
+            <text x={W / 2} y={H - 15} textAnchor="middle" fontSize={clip && narrow ? 12 : 15} fill="#555" style={BOLD}>
+                <tspan fill={BRAND} style={HEAD}>{site.name}</tspan>{paper.website && ` • ${paper.website}`}
+            </text>
         </svg>
     );
 }

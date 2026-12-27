@@ -21,7 +21,7 @@ async function shrink(file) {
     }
 }
 
-const token = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+export const token = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 
 /** Uploads one photo and gives its media row ({ id, url, name ... }). Throws an Error with a Bangla message. */
 export async function uploadImage(file) {

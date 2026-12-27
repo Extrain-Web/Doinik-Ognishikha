@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import Ad, { useAdVisible } from '../Ad';
-import { Excerpt, SectionTitle, SideCard, StackCard, Thumb, Title } from '../News';
+import { Excerpt, SectionTitle, SideCard, Thumb, Title } from '../News';
 import { DIVISIONS } from '../../data/districts';
 
 /** Main column + right sidebar, used by most category blocks. */
@@ -44,13 +44,11 @@ export function ListSection({ title, url, items, video = false }) {
 /**
  * Design 2: feature photo with the headline on it and two small stories below,
  * a list on the right. `big` makes the photo larger, `ad` puts an ad slot above the list.
- * Items: 1 main + 2 below + up to 4 in the list.
+ * Items: 1 main + 2 below + up to 5 in the list, 4 when an ad takes some of the room.
  */
 export function PhotoSection({ title, url, items, big = false, ad = null }) {
     const [main, a, b, ...list] = items;
     const hasAd = useAdVisible(ad);
-    // Next to the big photo, with no ad: the first story of the list gets a large picture too
-    const top = big && !hasAd && list.length > 0 ? list.shift() : null;
     return (
         <section>
             <SectionTitle title={title} url={url} />
@@ -68,10 +66,9 @@ export function PhotoSection({ title, url, items, big = false, ad = null }) {
                 </div>
                 <div className="flex flex-col">
                     {hasAd && <div className="mb-3 hidden lg:block"><Ad slot={ad} /></div>}
-                    {top && <StackCard item={top} titleClass="text-lg" className="border-b border-line pb-3" />}
                     <div className="flex grow flex-col justify-between divide-y divide-line">
-                        {list.map((item) => (
-                            <SideCard key={item.id} item={item} reverse width="w-28" titleClass="text-base" className={`py-3 last:pb-0 ${top || hasAd ? '' : 'first:pt-0'}`} />
+                        {list.slice(0, hasAd ? 4 : 5).map((item) => (
+                            <SideCard key={item.id} item={item} reverse width="w-28" titleClass="text-base" className={`py-3 last:pb-0 ${hasAd ? '' : 'first:pt-0'}`} />
                         ))}
                     </div>
                 </div>

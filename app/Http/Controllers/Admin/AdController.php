@@ -24,6 +24,7 @@ class AdController extends Controller
         'article_sidebar_top' => ['খবর: ডানে উপরে', 'খবরের পাতা'],
         'article_sidebar_bottom' => ['খবর: ডানে নিচে', 'খবরের পাতা'],
         'article_left' => ['খবর: বামে লম্বা', 'খবরের পাতা'],
+        'article_photo' => ['খবর: ছবির উপর নিচের দিকে', 'খবরের পাতা'],
         'article_inline' => ['খবর: লেখার মাঝে', 'খবরের পাতা'],
         'category_inline' => ['ক্যাটাগরি: তালিকার মাঝে', 'ক্যাটাগরি'],
         'category_sidebar' => ['ক্যাটাগরি: ডানে উপরে', 'ক্যাটাগরি'],

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { downloadSvg } from './epaperDownload';
 import { useFontsReady } from './epaperType';
+import { useLogoGlow } from './logoGlow';
 import { CardArt, DESIGNS, keyWords, useCardFonts } from './newsCardArt';
 
 const SIZES = [[1080, 'চারকোনা'], [1350, 'লম্বা']];
@@ -57,12 +58,14 @@ export function CardStudio({ item, edit = false }) {
     const [highlight, setHighlight] = useState(() => keyWords(item.title));
     const [state, setState] = useState(null);
 
+    const glow = useLogoGlow(site.logo);
+
     const text = title.trim() || item.title;
     const words = text.split(/\s+/).filter(Boolean);
     const card = useMemo(() => ({
         title: text, highlight, focus, image: item.image, category: item.category, date: item.date,
-        website: site.epaper?.website || window.location.host.replace(/^www\./, ''), logo: site.logo, name: site.name,
-    }), [text, highlight, focus, item, site]);
+        website: site.epaper?.website || window.location.host.replace(/^www\./, ''), logo: site.logo, glow, name: site.name,
+    }), [text, highlight, focus, item, site, glow]);
 
     const choose = (key) => {
         setDesign(key);

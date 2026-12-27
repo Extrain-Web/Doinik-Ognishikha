@@ -7,11 +7,13 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\Bangla;
+use App\Support\EditLock;
 use App\Support\News;
 use App\Support\NewsHtml;
 use App\Support\PostDesk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -117,7 +119,10 @@ class PostController extends Controller
                 'publish_at' => $post->published_at?->format('Y-m-d\TH:i'),
                 'revision_status' => $post->revision_status,
                 'review_note' => $returned ? $post->review_note : null,
+                'stamp' => $post->stamp(),
             ] : null,
+            // Name of someone else who has the story open. The form polls this, which also keeps its own lock alive
+            'editing' => $post ? EditLock::hold($post, $user) : null,
             'categories' => self::categoryOptions(),
             'reporters' => $user->isReporter() ? [] : User::where('role', 'reporter')
                 ->where(fn ($q) => $q->where('active', true)->orWhere('id', $post?->reporter_id))
@@ -134,9 +139,33 @@ class PostController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $post = PostDesk::save($this->find($request, $id), $this->data($request), $request->user(), $this->action($request), $this->time($request));
+        $post = $this->find($request, $id);
+        if ($name = EditLock::other($post, $request->user())) {
+            throw ValidationException::withMessages(['title' => $name.' এখন এই খবরে কাজ করছেন, তাই সেভ হয়নি।']);
+        }
+        // Someone else saved after this form was opened: their text must not be lost
+        if ($request->filled('stamp') && $request->input('stamp') !== $post->stamp()) {
+            throw ValidationException::withMessages(['title' => 'আপনি খোলার পর খবরটি অন্য কেউ বদলেছেন, তাই সেভ হয়নি। নিজের লেখা কপি করে রেখে পাতাটা আবার খুলুন।']);
+        }
+        $post = PostDesk::save($post, $this->data($request), $request->user(), $this->action($request), $this->time($request));
 
         return back()->with('success', PostDesk::message($post));
+    }
+
+    /** Go on with a story that someone else has open. */
+    public function takeOver(Request $request, int $id): RedirectResponse
+    {
+        EditLock::takeOver($this->find($request, $id), $request->user());
+
+        return back();
+    }
+
+    /** The form was closed. */
+    public function release(Request $request, int $id): HttpResponse
+    {
+        EditLock::release($this->find($request, $id), $request->user());
+
+        return response()->noContent();
     }
 
     /** Lead and breaking buttons of the list. */

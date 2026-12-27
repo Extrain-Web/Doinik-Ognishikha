@@ -2,6 +2,7 @@
  * The first five news card designs: lighter type, set in the site's own fonts.
  * Same rules as newsCardArt.jsx, which lists them after its own.
  */
+import { GLOW_PAD } from './logoGlow';
 import { breakLines } from './epaperType';
 
 const W = 1080;
@@ -66,12 +67,22 @@ const Photo = ({ c, x = 0, y = 0, w = W, h, clip }) => (
     </g>
 );
 
-/** Logo, or the name when there is none. Always on a light ground: most logos are dark. */
-function Mark({ c, x, y, w, h, align = 'xMid', fill = INK }) {
+/** With its white glow (or the name, which gets a white edge) the logo needs no plate under it. */
+const lit = (c) => Boolean(c.glow || !c.logo);
+
+/** Logo, or the name when there is none. Most logos are dark: on a light ground, or with `glow`. */
+function Mark({ c, x, y, w, h, align = 'xMid', fill = INK, glow = false }) {
+    if (glow && c.glow) {
+        // The picture has room for the glow around the logo: the logo itself fills the box
+        const lh = Math.min(h, w / c.glow.ratio);
+        const lw = lh * c.glow.ratio;
+        const pad = lh * GLOW_PAD;
+        return <image href={c.glow.src} x={x + (align === 'xMid' ? (w - lw) / 2 : 0) - pad} y={y + (h - lh) / 2 - pad} width={lw + pad * 2} height={lh + pad * 2} />;
+    }
     if (c.logo) return <image href={c.logo} x={x} y={y} width={w} height={h} preserveAspectRatio={`${align}YMid meet`} />;
     const size = Math.min(h * 0.62, (w / widthOf(c.name, 100, 'heading')) * 100);
     const mid = align === 'xMid';
-    return <text x={mid ? x + w / 2 : x} y={y + h / 2 + size * 0.34} textAnchor={mid ? 'middle' : 'start'} fontSize={size} fill={fill} style={HEAD}>{c.name}</text>;
+    return <text x={mid ? x + w / 2 : x} y={y + h / 2 + size * 0.34} textAnchor={mid ? 'middle' : 'start'} fontSize={size} fill={fill} stroke={glow ? '#fff' : undefined} strokeWidth={glow ? size * 0.16 : undefined} strokeLinejoin="round" paintOrder="stroke" style={HEAD}>{c.name}</text>;
 }
 
 /** Slanted label. Gives its width through `labelWidth`. */
@@ -119,9 +130,13 @@ function Waves({ c, id }) {
             <rect x={0} y={c.H - 170} width={150} height={90} fill={`url(#${id}d)`} />
 
             {/* Logo tab */}
-            <path d="M0 0H452L404 128H0z" fill={BRAND} />
-            <path d="M0 0H436L391 118H0z" fill="#fff" />
-            <Mark c={c} x={36} y={18} w={330} h={82} align="xMin" />
+            {!lit(c) && (
+                <>
+                    <path d="M0 0H452L404 128H0z" fill={BRAND} />
+                    <path d="M0 0H436L391 118H0z" fill="#fff" />
+                </>
+            )}
+            <Mark glow c={c} x={44} y={lit(c) ? 34 : 18} w={330} h={82} align="xMin" />
 
             <Label text={c.category} x={64} y={p - 14} size={34} />
             <Headline c={c} x={W / 2} y={p + 82} w={960} h={312} max={79} anchor="middle" fill={INK} color={BRAND} />
@@ -152,9 +167,13 @@ function Cinema({ c, id }) {
             <rect width={W} height={H} fill={`url(#${id}g)`} />
             <rect y={H - 620} width={W} height={620} fill={`url(#${id}r)`} />
 
-            <path d="M56 0H416V112a14 14 0 0 1-14 14H70a14 14 0 0 1-14-14z" fill="#fff" />
-            <rect x={56} width={360} height={10} fill={BRAND} />
-            <Mark c={c} x={82} y={26} w={308} h={82} />
+            {!lit(c) && (
+                <>
+                    <path d="M56 0H416V112a14 14 0 0 1-14 14H70a14 14 0 0 1-14-14z" fill="#fff" />
+                    <rect x={56} width={360} height={10} fill={BRAND} />
+                </>
+            )}
+            <Mark glow c={c} x={lit(c) ? 56 : 82} y={lit(c) ? 36 : 26} w={308} h={82} />
             <text x={W - 56} y={70} textAnchor="end" fontSize={29} fill="#fff" style={BOLD}>{c.date}</text>
             <rect x={W - 56 - 90} y={88} width={90} height={5} fill={BRAND} />
 
@@ -189,8 +208,12 @@ function Bold({ c, id }) {
             <circle cx={W} cy={H} r={220} fill="#000" opacity={0.1} />
             <rect x={0} y={H - 330} width={120} height={200} fill={`url(#${id}d)`} />
 
-            <path d="M0 26H420a47 47 0 0 1 0 104H0z" fill="#fff" />
-            <Mark c={c} x={64} y={38} w={340} h={80} align="xMin" />
+            {!lit(c) && (
+                <>
+                    <path d="M0 26H420a47 47 0 0 1 0 104H0z" fill="#fff" />
+                </>
+            )}
+            <Mark glow c={c} x={64} y={38} w={340} h={80} align="xMin" />
             <text x={W - 64} y={96} textAnchor="end" fontSize={30} fill="#fff" style={BOLD}>{c.date}</text>
 
             {/* Photo with a tilted plate behind it */}

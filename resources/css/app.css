@@ -99,7 +99,10 @@
 
 /* Story text made in the admin editor */
 .story h2, .story h3 { font-family: var(--font-heading); font-weight: 700; line-height: 1.5; }
-.story h2 { font-size: 1.25em; }
+.story { text-align: justify; }
+/* Sub-headings: smaller than the headline and in the brand colour */
+.story h2, .story h3 { color: var(--color-brand-dark); text-align: left; }
+.story h2 { font-size: 1.15em; }
 .story ul { list-style: disc; padding-left: 1.4em; }
 .story ol { list-style: decimal; padding-left: 1.6em; }
 .story blockquote { border-left: 4px solid var(--color-brand); background: var(--color-card); padding: .8em 1.1em; font-size: 1.05em; }

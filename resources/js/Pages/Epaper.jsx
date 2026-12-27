@@ -246,11 +246,12 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
                     <span className="hidden xl:inline">পরের দিন</span> <ChevronRight width={15} height={15} />
                 </button>
                 {date !== maxDate && (
-                    <button onClick={() => goDate(maxDate)} className={`${btn} hidden border-brand bg-brand text-white hover:text-white md:flex`}>
+                    <button onClick={() => goDate(maxDate)} className={`${btn} hidden border-brand !bg-brand text-white hover:!text-white md:flex`}>
                         {skipDays ? 'সর্বশেষ পত্রিকা' : 'আজকের পত্রিকা'}
                     </button>
                 )}
-                {scanned && <button onClick={saveAll} disabled={!!saving} title="পুরো পত্রিকা PDF" aria-label="পুরো পত্রিকা PDF" className={btn}><DownloadIcon width={15} height={15} /> {saving === 'all' ? '...' : <><span className="hidden md:inline">পুরো পত্রিকা</span> PDF</>}</button>}
+                {/* An open story has its own download buttons */}
+                {scanned && !region && <button onClick={saveAll} disabled={!!saving} title="পুরো পত্রিকা PDF" aria-label="পুরো পত্রিকা PDF" className={btn}><DownloadIcon width={15} height={15} /> {saving === 'all' ? '...' : <><span className="hidden md:inline">পুরো পত্রিকা</span> PDF</>}</button>}
             </TopBar>
 
             <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4">
