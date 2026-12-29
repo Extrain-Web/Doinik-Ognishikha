@@ -234,8 +234,8 @@ export default function PostForm({ post, editing, categories, reporters }) {
 
             {editing && (
                 <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm text-amber-900">
-                    <span className="flex-1"><b>{editing}</b> এখন এই খবরে কাজ করছেন। তিনি শেষ করলে এখানে নিজে থেকেই খুলে যাবে।</span>
-                    <Button type="button" size="sm" variant="light" onClick={() => confirm(`${editing} এর সেভ না করা লেখা আর সেভ হবে না। তবু আপনি নিতে চান?`) && router.post(`/admin/posts/${post.id}/editing`, {}, { preserveState: false })}>আমি কাজ করব</Button>
+                    <span className="flex-1"><b>{editing}</b> এখন এই খবরে কাজ করছেন। তিনি শেষ না করা পর্যন্ত খবরটি ব্লক থাকবে, তারপর নিজে থেকেই খুলে যাবে।</span>
+                    {isSuper && <Button type="button" size="sm" variant="light" onClick={() => confirm(`${editing} এর সেভ না করা লেখা আর সেভ হবে না। তবু আপনি নিতে চান?`) && router.post(`/admin/posts/${post.id}/editing`, {}, { preserveState: false })}>আমি কাজ করব</Button>}
                 </div>
             )}
             {messages.length > 0 && (

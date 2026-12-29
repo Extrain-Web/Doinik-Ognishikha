@@ -371,8 +371,21 @@ class NewsroomTest extends TestCase
         $this->delete("/admin/posts/$id/editing")->assertNoContent();
         $this->assertSame($first->name, $form()['editing']);
 
-        // Taken over: now the first one is stopped
-        $this->post("/admin/posts/$id/editing")->assertRedirect();
+        // The list says so too, and it cannot be deleted
+        $row = collect($this->get('/admin/posts')->inertiaProps('posts.data'))->firstWhere('id', $id);
+        $this->assertSame($first->name, $row['editing']);
+        $this->delete("/admin/posts/$id");
+        $this->assertNotNull(Post::find($id));
+
+        // Only the super admin can take it over
+        $this->post("/admin/posts/$id/editing")->assertForbidden();
+        $this->as('super')->post("/admin/posts/$id/editing")->assertRedirect();
+        $this->as($first)->put("/admin/posts/$id", $this->story(['title' => 'প্রথম', 'action' => 'draft']))->assertSessionHasErrors('title');
+        $this->as('super')->delete("/admin/posts/$id/editing");
+
+        // The first one is done: now the second one has it
+        $this->as($second);
+        $this->assertNull($form()['editing']);
         $this->put("/admin/posts/$id", $this->story(['title' => 'দ্বিতীয়', 'action' => 'draft', 'stamp' => $form()['post']['stamp']]))->assertSessionHasNoErrors();
         $this->as($first);
         $this->assertSame($second->name, $form()['editing']);
@@ -384,7 +397,8 @@ class NewsroomTest extends TestCase
         $this->put("/admin/posts/$id", $this->story(['title' => 'নতুন', 'action' => 'draft', 'stamp' => $form()['post']['stamp']]))->assertSessionHasNoErrors();
 
         // A reporter cannot touch the lock of someone else's story
-        $this->as($this->person('reporter'))->post("/admin/posts/$id/editing")->assertNotFound();
+        $this->as($this->person('reporter'))->post("/admin/posts/$id/editing")->assertForbidden();
+        $this->delete("/admin/posts/$id/editing")->assertNotFound();
     }
 
     public function test_one_story_can_be_in_several_categories(): void

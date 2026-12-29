@@ -54,7 +54,7 @@ class PostController extends Controller
                 'author' => $p->byline(), 'status' => $p->shownStatus(), 'revision' => $p->revision_status, 'views' => $p->views,
                 'time' => Bangla::dateTime($p->published_at ?? $p->created_at), 'date' => Bangla::date($p->published_at ?? $p->created_at),
                 'live' => $p->isLive(), 'lead' => $p->id === $lead, 'breaking' => in_array($p->id, $breaking, true),
-                'demo' => $p->is_demo, 'can_delete' => PostDesk::canDelete($user, $p),
+                'demo' => $p->is_demo, 'can_delete' => PostDesk::canDelete($user, $p), 'editing' => EditLock::other($p, $user),
             ]),
             'counts' => $counts,
             'filters' => $filters,
@@ -154,9 +154,10 @@ class PostController extends Controller
         return back()->with('success', PostDesk::message($post));
     }
 
-    /** Go on with a story that someone else has open. */
+    /** Go on with a story that someone else has open: only the super admin may. */
     public function takeOver(Request $request, int $id): RedirectResponse
     {
+        abort_unless($request->user()->isSuper(), 403);
         EditLock::takeOver($this->find($request, $id), $request->user());
 
         return back();
@@ -205,6 +206,9 @@ class PostController extends Controller
     {
         $post = $this->find($request, $id);
         abort_unless(PostDesk::canDelete($request->user(), $post), 403);
+        if (self::blocked($post, $request->user())) {
+            return back()->with('error', EditLock::other($post, $request->user()).' এখন এই খবরে কাজ করছেন, তাই মোছা যায়নি।');
+        }
         $post->delete();
 
         return redirect()->route('admin.posts')->with('success', 'খবরটি মুছে ফেলা হয়েছে।');
@@ -221,7 +225,7 @@ class PostController extends Controller
         $user = $request->user();
         $done = 0;
         foreach (Post::for($user)->findMany($data['ids']) as $post) {
-            if ($data['action'] === 'delete' && PostDesk::canDelete($user, $post)) {
+            if ($data['action'] === 'delete' && PostDesk::canDelete($user, $post) && ! self::blocked($post, $user)) {
                 $post->delete();
                 $done++;
             } elseif ($data['action'] === 'publish' && $user->isSuper() && ! $post->isLive() && $post->body !== '') {
@@ -242,6 +246,12 @@ class PostController extends Controller
         Post::where('is_demo', true)->delete();
 
         return redirect()->route('admin.posts')->with('success', Bangla::digits($count).'টি নমুনা খবর মুছে ফেলা হয়েছে।');
+    }
+
+    /** Open at someone else. The super admin may still delete it. */
+    private static function blocked(Post $post, User $user): bool
+    {
+        return ! $user->isSuper() && EditLock::other($post, $user) !== null;
     }
 
     private function find(Request $request, int $id): Post

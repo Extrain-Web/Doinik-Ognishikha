@@ -10,7 +10,6 @@ import { layoutClip, useFontsReady } from './epaperType';
 import { StoryArt, Watermark } from './EpaperPage';
 
 const PAD = 34;
-const TOP = 92;
 const GAP = 58; // before the next part
 const BRAND = 'var(--color-brand)';
 const BOLD = { fontFamily: 'var(--font-body)', fontWeight: 600 };
@@ -22,6 +21,11 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
     const clip = useMemo(() => (parts ? null : layoutClip(region.article, narrow)), [parts, region, narrow, version]);
     const paper = site.epaper ?? {};
 
+    // An uploaded page is a large picture: the lines above and below the story grow with it
+    const w = clip ? (narrow ? 380 : 860) : Math.max(560, ...parts.map((p) => p.region.w));
+    const k = clip ? 1 : Math.max(1, w / 800);
+    const TOP = 92 * k;
+
     // Marked parts in the size of the uploaded picture
     let y = TOP;
     const pieces = (parts ?? []).map(({ sheet, region: r }, i) => {
@@ -30,24 +34,25 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
         y += gap + r.h;
         return piece;
     });
-    const w = clip ? (narrow ? 380 : 860) : Math.max(560, ...pieces.map((p) => p.r.w));
     const h = clip ? clip.region.h : y - TOP;
     const W = w + PAD * 2;
-    const H = TOP + h + 60;
+    const small = clip && narrow;
+    const foot = small ? 74 : 92 * k; // the newspaper's name under the story
+    const H = TOP + h + foot;
 
     return (
         <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width={W} height={H} className={className} role="img" aria-label={region.article.title} textRendering="geometricPrecision">
             <rect width={W} height={H} fill="#fffefb" />
             {paper.logo ? (
-                <image href={paper.logo} x={PAD} y={20} width={180} height={46} preserveAspectRatio="xMinYMid meet" />
+                <image href={paper.logo} x={PAD} y={20 * k} width={180 * k} height={46 * k} preserveAspectRatio="xMinYMid meet" />
             ) : (
-                <text x={PAD} y={56} fontSize={clip && narrow ? 22 : 30} fill="#111" style={HEAD}>{site.name}</text>
+                <text x={PAD} y={56 * k} fontSize={small ? 22 : 30 * k} fill="#111" style={HEAD}>{site.name}</text>
             )}
-            <text textAnchor="end" fontSize={clip && narrow ? 11.5 : 15} fill="#444" style={BOLD}>
-                <tspan x={W - PAD} y={40}>{dateLabel}</tspan>
-                <tspan x={W - PAD} y={62}>{page.label && `${page.label} • `}পৃষ্ঠা {bn(page.number)}</tspan>
+            <text textAnchor="end" fontSize={small ? 11.5 : 15 * k} fill="#444" style={BOLD}>
+                <tspan x={W - PAD} y={40 * k}>{dateLabel}</tspan>
+                <tspan x={W - PAD} y={62 * k}>{page.label && `${page.label} • `}পৃষ্ঠা {bn(page.number)}</tspan>
             </text>
-            <rect x={PAD} y={74} width={w} height={3} fill={BRAND} />
+            <rect x={PAD} y={74 * k} width={w} height={3 * k} fill={BRAND} />
 
             {clip ? (
                 <>
@@ -72,10 +77,9 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
                 ))
             )}
 
-            <rect x={PAD} y={H - 44} width={w} height={3} fill={BRAND} />
-            <text x={W / 2} y={H - 15} textAnchor="middle" fontSize={clip && narrow ? 12 : 15} fill="#555" style={BOLD}>
-                <tspan fill={BRAND} style={HEAD}>{site.name}</tspan>{paper.website && ` • ${paper.website}`}
-            </text>
+            <rect x={PAD} y={H - foot + 14 * k} width={w} height={3 * k} fill={BRAND} />
+            <text x={W / 2} y={H - (small ? 32 : 40 * k)} textAnchor="middle" fontSize={small ? 22 : 32 * k} fill={BRAND} style={HEAD}>{site.name}</text>
+            {paper.website && <text x={W / 2} y={H - (small ? 13 : 15 * k)} textAnchor="middle" fontSize={small ? 13 : 17 * k} fill="#444" style={BOLD}>{paper.website}</text>}
         </svg>
     );
 }

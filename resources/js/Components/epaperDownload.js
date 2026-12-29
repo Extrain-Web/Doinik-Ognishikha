@@ -1,5 +1,5 @@
 /*
- * Save an SVG from the page as PNG or PDF, in the browser.
+ * Save an SVG from the page as PNG, JPG or PDF, in the browser.
  * An SVG drawn to a canvas cannot load anything from outside, so its photos and
  * the web fonts are put inside it first.
  */
@@ -126,6 +126,8 @@ export async function downloadSvg(svg, name, type, scale = SCALE) {
     if (type === 'pdf') {
         const jpeg = new Uint8Array(await (await toBlob(canvas, 'image/jpeg', 0.93)).arrayBuffer());
         blob = jpegsToPdf([{ jpeg, width: canvas.width, height: canvas.height }]);
+    } else if (type === 'jpg') {
+        blob = await toBlob(canvas, 'image/jpeg', 0.95);
     } else {
         blob = await toBlob(canvas, 'image/png');
     }

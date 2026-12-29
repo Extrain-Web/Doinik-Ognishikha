@@ -1,6 +1,6 @@
 /*
  * The designs of the news card. Each one draws a complete 1080-wide SVG from
- * c = { title, highlight, image, focus, category, date, website, logo, name, H }.
+ * c = { title, highlight, breaks, scales, image, focus, category, date, website, logo, name, H }.
  * No filters and no masks: they come out differently when the SVG is saved as a
  * picture, so shadows are made of a few soft strokes on top of each other.
  */
@@ -8,6 +8,7 @@ import { GLOW_PAD } from './logoGlow';
 import { useCallback, useEffect, useState } from 'react';
 import { bn } from '../utils';
 import { CLASSIC } from './newsCardClassic';
+import { HeadlineText, setHeadline } from './newsCardText';
 
 const W = 1080;
 const BRAND = 'var(--color-brand)';
@@ -76,63 +77,13 @@ function widthOf(text, size, f = SMALL) {
     return (w * size) / 100;
 }
 
-function breakLines(text, width, size, f) {
-    const lines = [];
-    for (const word of text.split(/\s+/).filter(Boolean)) {
-        const last = lines.at(-1);
-        if (last && widthOf(`${last} ${word}`, size, f) <= width) lines[lines.length - 1] = `${last} ${word}`;
-        else lines.push(word);
-    }
-    return lines;
-}
-
-/** The largest headline that fits the box, with lines of about the same length. */
-function fit(title, w, h, max, maxLines, f) {
-    const wide = (lines, limit, size) => lines.some((l) => widthOf(l, size, f) > limit);
-    let size = max;
-    let lines = [];
-    for (; size > 34; size -= 2) {
-        lines = breakLines(title, w, size, f);
-        if (lines.length <= maxLines && lines.length * size * f.lead <= h && !wide(lines, w, size)) break;
-    }
-    // A little smaller when that saves a line: narrow columns otherwise get one word per line
-    if (w < 600) {
-        const smaller = [0.92, 0.85].map((k) => Math.round(size * k)).find((s) => s >= 34 && breakLines(title, w, s, f).length < lines.length);
-        if (smaller) size = smaller;
-    }
-    lines = breakLines(title, w, size, f);
-    const room = Math.max(1, Math.min(maxLines, Math.floor(h / (size * f.lead))));
-    if (lines.length > room) return { size, lines: [...lines.slice(0, room - 1), `${lines[room - 1]}…`] };
-    for (let narrow = w - 20; narrow > w * 0.5; narrow -= 20) {
-        const next = breakLines(title, narrow, size, f);
-        if (next.length > lines.length || wide(next, narrow, size)) break;
-        lines = next;
-    }
-    return { size, lines };
-}
-
 /** Headline in a box. valign: top | middle | bottom. Returns its place too, for things drawn beside it. */
 function place(c, { w, h, y, max, maxLines = 5, font = SANS, valign = 'middle' }) {
-    const { size, lines } = fit(c.title, w, h, max, maxLines, font);
-    const height = lines.length * size * font.lead;
-    const free = h - height;
-    return { size, lines, font, height, top: y + (valign === 'top' ? 0 : valign === 'bottom' ? free : free / 2) };
+    const set = setHeadline(c, { w, h, max, maxLines, tight: w < 600, font: { lead: font.lead, width: (text, size) => widthOf(text, size, font) } });
+    const free = h - set.height;
+    return { set, font, top: y + (valign === 'top' ? 0 : valign === 'bottom' ? free : free / 2) };
 }
-function Headline({ c, at, x, fill, color, anchor = 'start' }) {
-    let n = 0;
-    return (
-        <g fontSize={at.size} style={css(at.font)} textAnchor={anchor} fill={fill}>
-            {at.lines.map((l, i) => (
-                <text key={i} x={x} y={at.top + at.size * at.font.rise + i * at.size * at.font.lead}>
-                    {l.split(' ').map((word, k) => {
-                        const on = c.highlight.has(n++);
-                        return <tspan key={k} fill={on ? color : undefined}>{k > 0 && ' '}{word}</tspan>;
-                    })}
-                </text>
-            ))}
-        </g>
-    );
-}
+const Headline = ({ at, ...rest }) => <HeadlineText set={at.set} top={at.top} rise={at.font.rise} style={css(at.font)} {...rest} />;
 
 /* ---------- Parts ---------- */
 const Text = ({ size = 28, fill = '#fff', anchor, children, ...rest }) => <text fontSize={size} fill={fill} textAnchor={anchor} style={css(SMALL)} {...rest}>{children}</text>;

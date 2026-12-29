@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage, usePoll } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import NewsCard from '../../Components/NewsCard';
 import { Badge, Button, Card, Empty, Input, PageHeader, Pagination, Select, StatusBadge, num, STATUS } from '../../Components/Admin/UI';
@@ -17,6 +17,9 @@ export default function Posts({ posts, counts, filters, categories, reporters, d
     const [q, setQ] = useState(filters.q);
     const [selected, setSelected] = useState([]);
     const [card, setCard] = useState(null);
+
+    // Who is working on what stays up to date
+    usePoll(20000, { only: ['posts'] });
 
     const rows = posts.data;
     const apply = (next) => {
@@ -108,6 +111,7 @@ export default function Posts({ posts, counts, filters, categories, reporters, d
                                                 <div className="min-w-[180px] max-w-[380px]">
                                                     <Link href={`/admin/posts/${p.id}/edit`} className="line-clamp-2 font-semibold text-slate-800 hover:text-brand">{p.title}</Link>
                                                     <p className="mt-0.5 text-xs text-slate-500">{p.time}{p.demo && ' • নমুনা'}</p>
+                                                    {p.editing && <p className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">ব্লক: {p.editing} কাজ করছেন</p>}
                                                 </div>
                                             </div>
                                         </td>
@@ -129,8 +133,10 @@ export default function Posts({ posts, counts, filters, categories, reporters, d
                                             <div className="flex justify-end gap-1">
                                                 <button onClick={() => setCard(p)} className={`${icon} hover:text-emerald-600`} title="নিউজ কার্ড" aria-label="নিউজ কার্ড"><ImageIcon size={16} /></button>
                                                 <a href={p.url} target="_blank" rel="noopener" className={`${icon} hover:text-slate-900`} title="দেখুন" aria-label="দেখুন"><EyeIcon size={16} /></a>
-                                                <Link href={`/admin/posts/${p.id}/edit`} className={`${icon} hover:text-blue-600`} title="এডিট" aria-label="এডিট"><EditIcon size={16} /></Link>
-                                                {p.can_delete && <button onClick={() => remove(p)} className={`${icon} hover:text-rose-600`} title="মুছুন" aria-label="মুছুন"><TrashIcon size={16} /></button>}
+                                                {p.editing && !isSuper
+                                                    ? <span className="cursor-not-allowed p-1.5 text-slate-300" title={`${p.editing} কাজ করছেন`}><EditIcon size={16} /></span>
+                                                    : <Link href={`/admin/posts/${p.id}/edit`} className={`${icon} hover:text-blue-600`} title="এডিট" aria-label="এডিট"><EditIcon size={16} /></Link>}
+                                                {p.can_delete && (!p.editing || isSuper) && <button onClick={() => remove(p)} className={`${icon} hover:text-rose-600`} title="মুছুন" aria-label="মুছুন"><TrashIcon size={16} /></button>}
                                             </div>
                                         </td>
                                     </tr>

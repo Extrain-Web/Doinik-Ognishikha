@@ -4,6 +4,7 @@
  */
 import { GLOW_PAD } from './logoGlow';
 import { breakLines } from './epaperType';
+import { HeadlineText, setHeadline } from './newsCardText';
 
 const W = 1080;
 const HEAD = { fontFamily: 'var(--font-heading)', fontWeight: 700 };
@@ -16,48 +17,12 @@ const LEAD = 1.3; // line height of the headline
 
 const widthOf = (text, size, font = 'body') => breakLines(text || ' ', 1e6, size, font)[0]?.width ?? 0;
 
-/** The largest headline that fits the box, with lines of about the same length. */
-function fit(title, w, h, max, maxLines = 5) {
-    let size = max;
-    let lines = [];
-    for (; size >= 34; size -= 2) {
-        lines = breakLines(title, w, size, 'heading');
-        if (lines.length <= maxLines && lines.length * size * LEAD <= h && lines.every((l) => l.width <= w)) break;
-    }
-    size = Math.max(size, 34);
-    const room = Math.max(1, Math.min(maxLines, Math.floor(h / (size * LEAD))));
-    if (lines.length > room) {
-        lines = lines.slice(0, room);
-        lines[room - 1] = { ...lines[room - 1], text: `${lines[room - 1].text}…` };
-        return { size, lines };
-    }
-    for (let narrow = w - 20; narrow > w * 0.5; narrow -= 20) {
-        const next = breakLines(title, narrow, size, 'heading');
-        if (next.length > lines.length || next.some((l) => l.width > narrow)) break;
-        lines = next;
-    }
-    return { size, lines };
-}
-
 /** Headline in a box. `on`: numbers of the coloured words. valign: top | middle | bottom */
-function Headline({ c, x, y, w, h, max = 78, maxLines, fill, color, anchor = 'start', valign = 'middle' }) {
-    const { size, lines } = fit(c.title, w, h, max, maxLines);
-    const lh = size * LEAD;
-    const free = h - lines.length * lh;
-    const top = y + (valign === 'top' ? 0 : valign === 'bottom' ? free : free / 2) + size * 0.98;
-    let n = 0;
-    return (
-        <g fontSize={size} style={HEAD} textAnchor={anchor} fill={fill}>
-            {lines.map((l, i) => (
-                <text key={i} x={x} y={top + i * lh}>
-                    {l.text.split(' ').map((word, k) => {
-                        const on = c.highlight.has(n++);
-                        return <tspan key={k} fill={on ? color : undefined}>{k > 0 && ' '}{word}</tspan>;
-                    })}
-                </text>
-            ))}
-        </g>
-    );
+function Headline({ c, x, y, w, h, max = 78, maxLines = 5, fill, color, anchor = 'start', valign = 'middle' }) {
+    const set = setHeadline(c, { w, h, max, maxLines, font: { lead: LEAD, width: (text, size) => widthOf(text, size, 'heading') } });
+    const free = h - set.height;
+    const top = y + (valign === 'top' ? 0 : valign === 'bottom' ? free : free / 2);
+    return <HeadlineText c={c} set={set} x={x} top={top} rise={0.98} style={HEAD} fill={fill} color={color} anchor={anchor} />;
 }
 
 const Photo = ({ c, x = 0, y = 0, w = W, h, clip }) => (
