@@ -23,6 +23,9 @@ const BOX = {
     '200x400': 'aspect-[1/2]',
 };
 
+// A picture of any other size is cut at its edges, so that it always fills the banner
+const PHOTO_AD = 'aspect-[728/90] object-cover object-center';
+
 export function useAd(slot) {
     const { site } = usePage().props;
     const config = site.ads?.[slot];
@@ -78,7 +81,7 @@ function AdRotator({ images, interval = 3000, url, bare = false }) {
                         src={img.image}
                         alt={img.alt || 'বিজ্ঞাপন'}
                         aria-hidden={i !== index}
-                        className={`w-full transition-opacity duration-300 ${bare ? 'max-h-[110px] object-contain' : 'h-auto'} [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
+                        className={`w-full transition-opacity duration-300 ${bare ? PHOTO_AD : 'h-auto'} [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
                     />
                 ))}
             </a>
@@ -115,7 +118,7 @@ export function PhotoAd({ slot }) {
                     <AdRotator images={config.images} interval={config.interval} url={config.url} bare />
                 ) : (
                     <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="block">
-                        <img src={config.image} alt={config.alt || 'বিজ্ঞাপন'} className="mx-auto max-h-[110px] w-full object-contain" />
+                        <img src={config.image} alt={config.alt || 'বিজ্ঞাপন'} className={`w-full ${PHOTO_AD}`} />
                     </a>
                 )}
             </div>
