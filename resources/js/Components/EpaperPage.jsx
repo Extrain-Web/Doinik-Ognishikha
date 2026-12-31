@@ -66,9 +66,10 @@ export function StoryArt({ region, s }) {
 }
 
 /** Faint logo across the page. Drawn last, otherwise photos would hide most of it. */
-export function Watermark({ logo, name, cx, cy, width }) {
-    if (!logo) return <text x={cx} y={cy} textAnchor="middle" fontSize={width / 7} fill="#000" opacity={0.06} style={HEAD}>{name}</text>;
-    return <image href={logo} x={cx - width / 2} y={cy - width / 8} width={width} height={width / 4} opacity={0.09} />;
+/** strong: over a scanned page, whose own print would hide a fainter one. */
+export function Watermark({ logo, name, cx, cy, width, strong = false }) {
+    if (!logo) return <text x={cx} y={cy} textAnchor="middle" fontSize={width / 7} fill="#000" opacity={strong ? 0.13 : 0.06} style={HEAD}>{name}</text>;
+    return <image href={logo} x={cx - width / 2} y={cy - width / 8} width={width} height={width / 4} opacity={strong ? 0.12 : 0.09} style={{ pointerEvents: 'none' }} />;
 }
 
 function Masthead({ page, site, dateline, dateLabel }) {

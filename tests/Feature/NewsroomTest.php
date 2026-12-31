@@ -405,7 +405,7 @@ class NewsroomTest extends TestCase
     {
         $id = Category::pluck('id', 'slug');
         $extra = [$id['sports'], $id['economy'], $id['national'], 99999];
-        $this->as('super')->post('/admin/posts', $this->story(['title' => 'অনেক ক্যাটাগরির খবর', 'more_categories' => $extra]))->assertSessionHasNoErrors();
+        $this->as('super')->post('/admin/posts', $this->story(['title' => 'অনেক ক্যাটাগরির খবর', 'more_categories' => $extra, 'is_lead' => true]))->assertSessionHasNoErrors();
         $post = Post::where('title', 'অনেক ক্যাটাগরির খবর')->sole();
         // The main category and unknown ones are left out
         $this->assertEqualsCanonicalizing([$id['sports'], $id['economy']], $post->more_categories);
@@ -416,6 +416,13 @@ class NewsroomTest extends TestCase
         $this->assertCount(3, $this->get("/news/$post->id")->inertiaProps('article.categories'));
         $this->assertContains($post->id, collect($this->get('/admin/posts?category='.$id['sports'])->inertiaProps('posts.data'))->pluck('id'));
         $this->get('/admin/categories')->assertOk();
+
+        // On the homepage it is in the block of each category, although it is at the top too
+        $home = $this->get('/')->inertiaProps();
+        $this->assertSame($post->id, $home['lead']['main']['id']);
+        foreach (['national', 'sports', 'economy'] as $slug) {
+            $this->assertContains($post->id, collect($home['blocks'][$slug]['items'])->pluck('id'), $slug);
+        }
 
         // A deleted category disappears from the story
         $new = Category::create(['label' => 'নতুন', 'slug' => 'notun', 'menu' => 'none', 'position' => 99]);

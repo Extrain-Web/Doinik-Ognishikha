@@ -1,6 +1,6 @@
 /*
  * The designs of the news card. Each one draws a complete 1080-wide SVG from
- * c = { title, highlight, breaks, scales, image, focus, category, date, website, logo, name, H }.
+ * c = { title, highlight, breaks, scales, lines, image, focus, category, date, website, logo, name, H }.
  * No filters and no masks: they come out differently when the SVG is saved as a
  * picture, so shadows are made of a few soft strokes on top of each other.
  */

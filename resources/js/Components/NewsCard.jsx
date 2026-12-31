@@ -14,6 +14,7 @@ import { bn } from '../utils';
 import { CardArt, DESIGNS, keyWords, useCardFonts } from './newsCardArt';
 
 const SIZES = [[1080, 'চারকোনা'], [1350, 'লম্বা']];
+const LINES = [[0, 'নিজে থেকে'], [1, '১'], [2, '২'], [3, '৩'], [4, '৪']];
 const FOCUS = [['xMidYMid', 'মাঝ'], ['xMinYMid', 'বাঁ'], ['xMaxYMid', 'ডান'], ['xMidYMin', 'উপর'], ['xMidYMax', 'নিচ']];
 const TOOLS = [['color', 'রঙ'], ['bigger', 'বড়'], ['smaller', 'ছোট'], ['line', 'নতুন লাইন']];
 const HINTS = {
@@ -78,6 +79,7 @@ export function CardStudio({ item, edit = false }) {
     const [title, setTitle] = useState(item.title);
     const [highlight, setHighlight] = useState(() => keyWords(item.title));
     const [scales, setScales] = useState({}); // word number => size, 1 when missing
+    const [lines, setLines] = useState(0); // 0: as many as look best
     const [tool, setTool] = useState('color');
     const [state, setState] = useState(null);
 
@@ -89,9 +91,9 @@ export function CardStudio({ item, edit = false }) {
     const text = words.join(' ');
     const breaks = useMemo(() => breaksOf(source), [source]);
     const card = useMemo(() => ({
-        title: text, highlight, breaks, scales, focus, image: item.image, category: item.category, date: item.date,
+        title: text, highlight, breaks, scales, lines, focus, image: item.image, category: item.category, date: item.date,
         website: site.epaper?.website || window.location.host.replace(/^www\./, ''), logo: site.logo, glow, name: site.name,
-    }), [text, highlight, breaks, scales, focus, item, site, glow]);
+    }), [text, highlight, breaks, scales, lines, focus, item, site, glow]);
 
     const choose = (key) => {
         setDesign(key);
@@ -124,6 +126,7 @@ export function CardStudio({ item, edit = false }) {
     const reset = () => {
         setTitle(words.join(' '));
         setScales({});
+        setLines(0);
         setHighlight(keyWords(text));
     };
     const toggle = (i) => setHighlight((old) => {
@@ -181,6 +184,7 @@ export function CardStudio({ item, edit = false }) {
                     </div>
                     {(breaks.size > 0 || Object.values(scales).some((s) => s !== 1)) && <button type="button" onClick={reset} className="mt-2 text-sm text-brand underline">আগের মতো করুন</button>}
                 </div>
+                <Choice label="শিরোনাম কয় লাইনে" options={LINES} value={lines} onChange={setLines} />
                 <Choice label="মাপ" options={SIZES} value={height} onChange={resize} />
                 <Choice label="ছবির কোন দিক দেখাবে" options={FOCUS} value={focus} onChange={setFocus} />
                 <button onClick={save} disabled={state === 'saving'} className="h-12 w-full rounded bg-brand text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{state === 'saving' ? 'তৈরি হচ্ছে...' : 'JPG ডাউনলোড করুন'}</button>

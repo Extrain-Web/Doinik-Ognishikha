@@ -15,6 +15,12 @@ const BRAND = 'var(--color-brand)';
 const BOLD = { fontFamily: 'var(--font-body)', fontWeight: 600 };
 const HEAD = { fontFamily: 'var(--font-heading)', fontWeight: 700 };
 
+/** Middle of each watermark: one, or several down a tall story. */
+function marks({ w, h }) {
+    const n = Math.max(1, Math.round(h / (w * 1.2)));
+    return Array.from({ length: n }, (_, i) => ((i + 0.5) * h) / n);
+}
+
 export default function EpaperClip({ ref, page, region, parts, site, dateLabel, narrow = false, className }) {
     const version = useFontsReady();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version: measure again when the fonts arrive
@@ -37,7 +43,7 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
     const h = clip ? clip.region.h : y - TOP;
     const W = w + PAD * 2;
     const small = clip && narrow;
-    const foot = small ? 74 : 92 * k; // the newspaper's name under the story
+    const foot = 34 * k;
     const H = TOP + h + foot;
 
     return (
@@ -71,15 +77,15 @@ export default function EpaperClip({ ref, page, region, parts, site, dateLabel, 
                             </>
                         )}
                         <svg x={PAD + (w - r.w) / 2} y={top} width={r.w} height={r.h} viewBox={`${r.x} ${r.y} ${r.w} ${r.h}`}>
-                            <image href={sheet.image} width={sheet.w} height={sheet.h} />
+                            {/* Not for the mouse: "save image" would give the whole page (see Epaper.jsx) */}
+                            <image href={sheet.image} width={sheet.w} height={sheet.h} style={{ pointerEvents: 'none' }} />
                         </svg>
+                        {marks(r).map((cy) => <Watermark key={cy} logo={paper.logo} name={site.name} cx={W / 2} cy={top + cy} width={Math.min(r.w * 0.8, r.h * 2.4)} strong />)}
                     </g>
                 ))
             )}
 
-            <rect x={PAD} y={H - foot + 14 * k} width={w} height={3 * k} fill={BRAND} />
-            <text x={W / 2} y={H - (small ? 32 : 40 * k)} textAnchor="middle" fontSize={small ? 22 : 32 * k} fill={BRAND} style={HEAD}>{site.name}</text>
-            {paper.website && <text x={W / 2} y={H - (small ? 13 : 15 * k)} textAnchor="middle" fontSize={small ? 13 : 17 * k} fill="#444" style={BOLD}>{paper.website}</text>}
+            <rect x={PAD} y={H - foot + 12 * k} width={w} height={3 * k} fill={BRAND} />
         </svg>
     );
 }

@@ -23,8 +23,21 @@ const BOX = {
     '200x400': 'aspect-[1/2]',
 };
 
-// A picture of any other size is cut at its edges, so that it always fills the banner
-const PHOTO_AD = 'aspect-[728/90] object-cover object-center';
+/** Width / height of a picture, once it is loaded. */
+function useRatio(src) {
+    const [ratio, setRatio] = useState(null);
+    useEffect(() => {
+        setRatio(null);
+        if (!src) return undefined;
+        const img = new Image();
+        img.onload = () => setRatio(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 728 / 90);
+        img.src = src;
+        return () => {
+            img.onload = null;
+        };
+    }, [src]);
+    return ratio;
+}
 
 export function useAd(slot) {
     const { site } = usePage().props;
@@ -73,15 +86,15 @@ function AdRotator({ images, interval = 3000, url, bare = false }) {
     const item = images[index];
     const link = useAdLink(item.url || url);
     return (
-        <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-            <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="grid">
+        <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className={bare ? 'h-full' : undefined}>
+            <a href={link} target="_blank" rel="sponsored noopener noreferrer" className={`grid ${bare ? 'h-full' : ''}`}>
                 {images.map((img, i) => (
                     <img
                         key={img.image}
                         src={img.image}
                         alt={img.alt || 'বিজ্ঞাপন'}
                         aria-hidden={i !== index}
-                        className={`w-full transition-opacity duration-300 ${bare ? PHOTO_AD : 'h-auto'} [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
+                        className={`w-full transition-opacity duration-300 ${bare ? 'h-full object-contain' : 'h-auto'} [grid-area:1/1] ${i === index ? 'opacity-100' : 'opacity-0'}`}
                     />
                 ))}
             </a>
@@ -100,25 +113,30 @@ function AdRotator({ images, interval = 3000, url, bare = false }) {
 }
 
 /**
- * Banner lying on the lower part of a news photo; the reader can close it.
+ * Banner lying on the lower part of a news photo; the reader can close it. The whole
+ * picture is shown: a long one over the full width, a squarer one narrower, so that
+ * it never covers more than about a third of the photo.
  * Ad code (Google AdSense) may not cover a picture, so that comes below it.
  */
 export function PhotoAd({ slot }) {
     const { state, config } = useAd(slot);
     const link = useAdLink(config?.url);
     const [closed, setClosed] = useState(false);
+    const ratio = useRatio(config?.images?.length ? config.images[0].image : config?.image);
     if (state !== 'ad' || closed) return null;
     if (config.code) return <Ad slot={slot} className="py-2" />;
+    if (!ratio) return null;
     return (
-        <div className="absolute inset-x-2 bottom-2 mx-auto max-w-[728px] sm:bottom-4">
-            <div className="relative bg-white shadow-lg">
+        <div className="absolute inset-x-2 bottom-2 sm:bottom-4">
+            {/* The photo is 16:9, so a third of its height is 19% of its width */}
+            <div className="relative mx-auto bg-white shadow-lg" style={{ width: `min(100%, 728px, ${19 * ratio}%)`, aspectRatio: ratio }}>
                 <span className="absolute -top-[18px] left-0 bg-black/60 px-1.5 text-[11px] leading-[18px] text-white">বিজ্ঞাপন</span>
                 <button type="button" onClick={() => setClosed(true)} aria-label="বিজ্ঞাপন বন্ধ করুন" className="absolute -top-7 right-0 grid h-7 w-7 place-items-center bg-black/60 text-lg leading-none text-white hover:bg-black">×</button>
                 {config.images?.length ? (
                     <AdRotator images={config.images} interval={config.interval} url={config.url} bare />
                 ) : (
-                    <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="block">
-                        <img src={config.image} alt={config.alt || 'বিজ্ঞাপন'} className={`w-full ${PHOTO_AD}`} />
+                    <a href={link} target="_blank" rel="sponsored noopener noreferrer" className="block h-full">
+                        <img src={config.image} alt={config.alt || 'বিজ্ঞাপন'} className="h-full w-full" />
                     </a>
                 )}
             </div>

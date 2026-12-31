@@ -62,7 +62,6 @@ class News
         // One of each category first, so that the top shows a mix
         $others = $recent->where('id', '!=', $main?->id);
         $cards = $others->unique('category_id')->concat($others)->unique('id')->take(6);
-        $used = $cards->pluck('id')->push($main?->id)->filter()->all();
 
         $blocks = [];
         $labels = Category::whereIn('slug', array_keys(self::HOME))->pluck('label', 'slug');
@@ -70,9 +69,8 @@ class News
             if (! isset($labels[$slug])) {
                 continue;
             }
-            // Stories already at the top come last in their own block
-            $posts = self::inCategory(self::query(), $slug)->limit($count + count($used))->get();
-            $items = $posts->whereNotIn('id', $used)->concat($posts->whereIn('id', $used))->take($count);
+            // The newest of the category, also when they are at the top of the page already
+            $items = self::inCategory(self::query(), $slug)->limit($count)->get();
             if ($items->isNotEmpty()) {
                 $blocks[$slug] = ['title' => $labels[$slug], 'url' => "/category/$slug", 'items' => self::cards($items)];
             }

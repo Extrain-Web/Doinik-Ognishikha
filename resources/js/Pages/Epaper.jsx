@@ -5,7 +5,7 @@ import { MobileDrawer } from '../Layouts/Header';
 import EpaperClip from '../Components/EpaperClip';
 import EpaperPage from '../Components/EpaperPage';
 import { storyParts } from '../Components/Crop';
-import { downloadPages, downloadSvg } from '../Components/epaperDownload';
+import { downloadPages, downloadSvg, svgPicture } from '../Components/epaperDownload';
 import DatePick from '../Components/DatePick';
 import { CheckIcon, ChevronLeft, ChevronRight, DownloadIcon, LinkIcon, MenuIcon, MinusIcon, PlusIcon, SocialIcons } from '../Components/Icons';
 import { bn } from '../utils';
@@ -93,6 +93,33 @@ export default function Epaper(props) {
             </div>
         </MainLayout>
     );
+}
+
+/**
+ * The opened story once more as a real picture, invisible on top of it: "save image" of
+ * the mouse, or a long press, then gives the story and not the whole page behind it.
+ */
+function SavePicture({ clip, scale, name }) {
+    const [src, setSrc] = useState(null);
+    useEffect(() => {
+        let url;
+        let on = true;
+        const timer = setTimeout(async () => {
+            try {
+                url = await svgPicture(clip.current, scale);
+                if (on) setSrc(url);
+                else URL.revokeObjectURL(url);
+            } catch (e) {
+                console.warn(e); // the download buttons remain
+            }
+        }, 600);
+        return () => {
+            on = false;
+            clearTimeout(timer);
+            if (url) URL.revokeObjectURL(url);
+        };
+    }, [clip, scale]);
+    return src && <img src={src} alt={name} className="absolute inset-0 h-full w-full opacity-0" />;
 }
 
 const ZOOMS = [1, 1.5, 2, 3];
@@ -324,6 +351,7 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
                         <div className="relative bg-[#e9e9e9] p-2 sm:px-12 sm:py-4">
                             {region ? (
                                 <Zoom width={Math.max(100 * zoom, narrow && scanned ? 170 * zoom : 0)}>
+                                <div className={`relative mx-auto ${zoom > 1 ? '' : 'max-w-[1000px]'}`}>
                                 <EpaperClip
                                     key={`${page}-${news}`}
                                     ref={clip}
@@ -333,8 +361,10 @@ function Edition({ date, dateLabel, dateline, minDate, maxDate, pages, scanned, 
                                     site={site}
                                     dateLabel={dateLabel}
                                     narrow={narrow}
-                                    className={`mx-auto block h-auto w-full animate-[fade_.25s_ease] shadow-md ${zoom > 1 ? '' : 'max-w-[1000px]'}`}
+                                    className="block h-auto w-full animate-[fade_.25s_ease] shadow-md"
                                 />
+                                <SavePicture key={`${page}-${news}-${narrow}`} clip={clip} scale={scanned ? 1 : undefined} name={region.article.title} />
+                                </div>
                                 </Zoom>
                             ) : (
                                 <>

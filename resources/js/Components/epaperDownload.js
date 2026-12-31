@@ -120,6 +120,11 @@ export function jpegsToPdf(pictures) {
     return new Blob(parts, { type: 'application/pdf' });
 }
 
+/** The SVG as a JPG address for an <img>. The caller revokes it. */
+export async function svgPicture(svg, scale = SCALE) {
+    return URL.createObjectURL(await toBlob(await toCanvas(svg, scale), 'image/jpeg', 0.93));
+}
+
 export async function downloadSvg(svg, name, type, scale = SCALE) {
     const canvas = await toCanvas(svg, scale);
     let blob;
